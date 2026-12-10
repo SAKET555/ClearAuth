@@ -91,7 +91,7 @@ How to read it:
 | `ledger.py` | Canonical JSON, SHA-256 chaining, `verify_chain()` | Store anything |
 | `pipeline.py` | Run the steps in fixed order; catch all failures | Know what Neuro SAN is |
 
-`pipeline.py` receives an `AgentCaller`, a tiny interface with one method: `call(agent_name, args) -> str`.
+`pipeline.py` receives an `AgentCaller`, a single function: `(agent_name, args) -> str`.
 In production this is Neuro SAN. In tests it is a fake. That is why the whole safety path can be tested with no API key.
 
 ### The rest
@@ -204,6 +204,8 @@ Read from the installed source of `neuro-san 0.7.27` (the version pinned by `neu
 | A tool must declare at least one parameter | **ran** | `process_case` takes a dummy `request` parameter |
 | `neuro-san-studio` installs its own top-level `coded_tools` package, which hides ours | **ran** | `coded_tools/__init__.py` is required |
 | Each direct session reloads the model catalogue: about 2.5 s on this laptop; 8 in parallel took up to 19.6 s | **ran** | Load once and share it (decision D9) |
+| `Timeout(name, seconds)` never fires. Only `set_limit_in_seconds()` starts the clock | `timeout.py`, **ran** | The adapter calls it, and a test checks that a stuck run ends |
+| Environment variables in HOCON always arrive as text | **ran** | Timeouts in the network file are fixed numbers |
 | A custom LangChain chat model can be set with `llm_config.class` | HOCON reference, **ran** | This is how mock-LLM mode plugs in |
 
 
@@ -287,7 +289,7 @@ the code lives in a single file, `backend/neuro_san_adapter.py`.
 
 ### D10. `POST /api/cases` waits for the result, within a time budget
 
-Each LLM call gets at most 20 seconds and the whole run at most 90. If the budget runs out, the case goes to `PEND` and
+Each LLM call gets at most 60 seconds and the whole run at most 90. If the budget runs out, the case goes to `PEND` and
 the caller still gets a proper answer.
 
 *Rejected:* answering immediately and working in the background. With request-based billing, Cloud Run limits CPU after a
@@ -337,7 +339,7 @@ offline exactly when someone needs it. So Cloud Run checks `GET /api/health`, wh
 | Invalid policy file | Startup validation | App refuses to start |
 | Unknown criterion type | Schema at startup, and again in the engine | Refuses to start / `PEND` |
 | LLM returns invalid JSON or `"Error: ..."` text | Pydantic validation | One retry, then `PEND` |
-| LLM timeout (20 s) | Returned as text, so validation fails | One retry, then `PEND` |
+| LLM timeout (60 s) | Returned as text, so validation fails | One retry, then `PEND` |
 | Whole run exceeds 90 s | Time budget in the adapter | `PEND` |
 | Gemini refuses the key or hits a rate limit | Returned as text, so validation fails | One retry, then `PEND` |
 | LLM invents a quote | Verifier | Fact is treated as missing, so `PEND` |
