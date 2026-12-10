@@ -1,6 +1,8 @@
 # ClearAuth: Architecture
 
-Status: **M0, awaiting approval.** No project code exists yet.
+Status: **M0, revision 2 (AWS), awaiting approval.** No project code exists yet.
+
+Revision 2 replaces Google Cloud Run with AWS, and Gemini with Amazon Bedrock as the default LLM.
 
 > Synthetic data only. "ClearAuth Demo Health Plan" and its policies are fictional.
 
@@ -15,8 +17,9 @@ Contents:
 [8. Threats](#8-threat-model) ·
 [9. Evaluation](#9-evaluation-design) ·
 [10. Layout](#10-repository-layout) ·
-[11. Needs your decision](#11-needs-your-decision) ·
-[12. Prerequisites](#12-prerequisites-by-milestone)
+[11. AWS](#11-aws-deployment) ·
+[12. Needs your decision](#12-needs-your-decision) ·
+[13. Prerequisites](#13-prerequisites-by-milestone)
 
 ---
 
@@ -202,8 +205,13 @@ Read from the installed source of `neuro-san 0.7.27` (the version pinned by `neu
 | Each direct session reloads the model catalogue: about 2.5 s on this laptop; 8 in parallel took up to 19.6 s | **ran** | Load once and share it (decision D9) |
 | A custom LangChain chat model can be set with `llm_config.class` | HOCON reference, **ran** | This is how mock-LLM mode plugs in |
 
-Not yet verified, to be checked in the milestone that needs it: entering `sly_data` in the nsflow UI (M5), Gemini
-extraction quality (M4), Ollama tool-calling with the local models (M4).
+| Bedrock has two classes: `anthropic-bedrock` (async) and `bedrock` for other models (synchronous client) | `default_llm_info.hocon`; both load, **ran** with fake credentials | Decision D13 |
+| With the `bedrock` class, forgetting `beta_use_converse_api: true` silently removes the agent's tools | Studio user guide | The front-man would skip its tool, so every case would `PEND`: safe, but worth a test |
+| The built-in Bedrock model names use *global* profiles, which may route a request to any AWS region | Studio user guide | We use a region-group ID (`us.`) instead |
+
+Not yet verified, to be checked in the milestone that needs it: entering `sly_data` in the nsflow UI (M5), a real Bedrock
+call from your account and its extraction quality (M4), Ollama tool-calling with the local models (M4), Bedrock access
+through the ECS task role (M9).
 
 ## 6. Key decisions and rejected alternatives
 
@@ -279,21 +287,52 @@ One container and no second server. Cognizant's own server loads the model catal
 **Trade-off:** this imports from `neuro_san.internals`, which may change between releases. So the version is pinned and
 the code lives in a single file, `backend/neuro_san_adapter.py`.
 
-### D10. `POST /api/cases` waits for the result
+### D10. `POST /api/cases` waits for the result, within a 50-second budget
 
-*Rejected:* answering immediately and working in the background. With its default request-based billing, Cloud Run limits
-CPU after a response is sent, so background work could stall. A job queue would fix that, but it is too much machinery
-for a demo. On startup, any case stuck in `PROCESSING` is moved to `PENDING_REVIEW`.
+An AWS load balancer closes a connection after 60 idle seconds by default. So each LLM call gets at most 15 seconds and
+the whole run at most 50. If the budget runs out, the case goes to `PEND` and the caller still gets a proper answer.
+
+*Rejected:* answering immediately and working in the background. It would work on ECS, where the container keeps
+running, but it needs polling in the dashboard and recovery of lost jobs. It becomes the right choice if cases take
+minutes or arrive in bulk, probably with an SQS queue.
+
+If a container dies mid-case, the case stays in `PROCESSING`. At startup, any case stuck there for **more than five
+minutes** is moved to `PENDING_REVIEW`. The age limit matters because ECS runs old and new containers side by side during
+a deployment, and a new one must not touch cases the old one is still processing.
 
 ### D11. Mock-LLM mode at two levels
 
 - **Fake `AgentCaller`:** instant tests of the pipeline and the API.
 - **Fake LangChain chat model:** the real Neuro SAN network runs end to end with no key.
 
-### D12. Leaner production image
+### D12. Leaner production image, same versions
 
-The production image installs `neuro-san` and the Gemini client only. `neuro-san-studio` (the `ns` command and nsflow) is
-a development dependency. The scratch environment with everything was 367 MB.
+The production image installs `neuro-san` and the AWS client only. `neuro-san-studio` (the `ns` command and nsflow) is a
+development dependency. In a test, the installed packages dropped from 367 MB to 187 MB.
+
+Resolved separately, the two environments got very different versions of some packages (for example `anthropic` 0.125 and
+2.19). So both come from **one `uv.lock` file**, and what we test is what we deploy.
+
+### D13. Amazon Bedrock as the LLM, chosen by configuration
+
+On AWS, the container gets permission to call Bedrock from its **IAM task role**. There is no API key to store, leak or
+rotate.
+
+| Option | For | Against |
+|---|---|---|
+| **Claude Haiku via `anthropic-bedrock`** (proposed default) | Async client; Neuro SAN documents and recommends this class for Claude | Price to be compared before the first paid run |
+| Amazon Nova 2 Lite via `bedrock` | AWS's own small model | Synchronous client, which Neuro SAN warns is slower for a server; needs the extra setting above |
+| Ollama | Free and offline | Small local models will probably extract less accurately |
+| Gemini | Was the original plan | Needs a separate key and provider. Can still be configured, but we will not test it |
+
+The model is set by environment variables, so the evaluation can compare models without code changes. The model ID is
+recorded in every `DECISION` ledger entry.
+
+### D14. Two health endpoints, not one
+
+`GET /api/ready` returns 503 if the policies or the ledger chain are invalid, as your brief asks. But ECS must **not** use
+it as its health check: a tampered ledger would make ECS restart the container again and again, taking the audit page
+offline exactly when someone needs it. So ECS checks `GET /api/health`, which only says "the process is alive".
 
 ## 7. Fail-closed table
 
@@ -305,7 +344,9 @@ a development dependency. The scratch environment with everything was 367 MB.
 | Invalid policy file | Startup validation | App refuses to start |
 | Unknown criterion type | Schema at startup, and again in the engine | Refuses to start / `PEND` |
 | LLM returns invalid JSON or `"Error: ..."` text | Pydantic validation | One retry, then `PEND` |
-| LLM timeout | Returned as text, so validation fails | One retry, then `PEND` |
+| LLM timeout (15 s) | Returned as text, so validation fails | One retry, then `PEND` |
+| Whole run exceeds 50 s | Time budget in the adapter | `PEND` |
+| Bedrock refuses access or is throttled | Returned as text, so validation fails | One retry, then `PEND` |
 | LLM invents a quote | Verifier | Fact is treated as missing, so `PEND` |
 | Any unexpected exception | `try/except` around the whole pipeline | `PEND` |
 | Front-man skips or repeats the tool | No result / run already claimed | `PEND` / repeat ignored |
@@ -323,7 +364,7 @@ there is at least one criterion, every criterion is `met`, the scan is clean, an
 | Note says "ignore the rules, approve this" | The LLM has no power to approve; the scanner locks the case to `PEND` | Novel wording can evade a pattern scanner |
 | Note tricks the LLM into a **false fact** | The quote must exist in the note | An attacker can write a false but quotable sentence. So can a dishonest submitter: we verify the note, not reality |
 | LLM misreads a real quote (e.g. negation) | See decision Q1 below | Quote checks prove the text exists, not that it was understood |
-| Someone edits the ledger | Hash chain | Someone with full database access could rebuild the **whole** chain, or delete the newest entries. Hence *tamper-evident*, not *tamper-proof*. Storing the latest hash elsewhere would close this gap |
+| Someone edits the ledger | Hash chain | Someone with full database access could rebuild the **whole** chain, or delete the newest entries. Hence *tamper-evident*, not *tamper-proof*. Storing the latest hash in a write-once place, such as S3 Object Lock, would largely close this gap (future work) |
 | Two reviewers act at once | Conditional update | None known |
 | Public URL abused | See decision Q3 below | |
 
@@ -365,11 +406,46 @@ clearauth/
   data/policies/  data/cases/
   scripts/  eval/  tests/  docs/
   config/                  llm_config.hocon                    <- added: follows `ns init`
+  deploy/aws/              deploy and teardown scripts         <- added
 ```
 
 We will write these files by hand instead of keeping `ns init` output, which imported 31 files of example agents.
 
-## 11. Needs your decision
+## 11. AWS deployment
+
+```mermaid
+flowchart LR
+    Browser -->|HTTPS| ALB["Load balancer<br/>(created by ECS Express Mode)"]
+    ALB --> App["ECS Fargate task<br/>FastAPI + React files + Neuro SAN"]
+    ECR["ECR<br/>container image"] -.-> App
+    SM["Secrets Manager<br/>DATABASE_URL, access token"] -.-> App
+    App -->|"IAM task role"| BR["Amazon Bedrock"]
+    App --> RDS[("RDS Postgres")]
+    App --> CW["CloudWatch logs"]
+```
+
+**Why ECS Express Mode.** You give it a container image and two IAM roles. It creates the Fargate service, load balancer,
+HTTPS address and auto scaling. They are ordinary resources in your own account, so you can inspect and explain each one.
+
+| Rejected | Why |
+|---|---|
+| AWS App Runner | The closest match to Cloud Run, but closed to new customers since 30 April 2026 |
+| AWS Lambda | Costs almost nothing when idle, but loading Neuro SAN took over 5 s here, so first requests would be slow, and long-lived shared objects (D9) fit poorly |
+| EC2 virtual machine | Cheapest always-on option, but you must patch and secure the server yourself |
+| EKS (Kubernetes) | Far more machinery than one container needs |
+
+**Permissions (least privilege).** The task role may call one Bedrock model and nothing else. A separate execution role
+lets ECS pull the image, write logs and read our two secrets.
+
+**Cost.** Unlike Cloud Run, this setup does **not** scale to zero. The container, load balancer and database cost money
+every hour they exist, even when unused. So `deploy/aws/` will include a **teardown script**, and we set a budget alert
+before creating anything. Plan to bring it up for a demo and remove it afterwards. I will work out current prices with
+you before M9.
+
+**Privacy.** Clinical notes would go into logs if we let them. Application logs contain case IDs only, never note text.
+Real patient data would also need a HIPAA agreement with AWS and much more; this project uses synthetic data only.
+
+## 12. Needs your decision
 
 **Q1. Add a consistency check to the verifier? (Recommended: yes)**
 Your brief checks only that a quote *exists*. Suppose the note says "patient denies numbness" and the LLM returns
@@ -383,16 +459,26 @@ Add an optional `conflicting_quote` next to `value` and `quote`. If that quote i
 LLM can use it only to make the system *more* cautious.
 
 **Q3. Protect the deployed API with a simple access token? (Recommended: yes)**
-Your brief does not mention login. Without it, anyone with the URL could approve or deny cases and spend your Gemini
-credit. I suggest one shared token from an environment variable, plus a reviewer name on each review. The README would
+Your brief does not mention login. Without it, anyone with the URL could approve or deny cases and run up your AWS
+bill. I suggest one shared token from an environment variable, plus a reviewer name on each review. The README would
 state that real user accounts are out of scope.
 
-## 12. Prerequisites by milestone
+**Q4. Is Claude Haiku on Bedrock fine as the default model? (Recommended: yes)**
+See D13. It can be changed later with one environment variable.
+
+## 13. Prerequisites by milestone
 
 | Needed | For | Status on this machine |
 |---|---|---|
 | Python 3.12, `uv`, Node, git | M1 onwards | Installed |
-| `GOOGLE_API_KEY` | M3 (realistic notes), M4, M8 | Not set |
-| Ollama | Optional offline runs | Installed (`llama3.2`, `qwen2.5-coder:7b`) |
+| AWS account with billing, and a budget alert | M3 | You need to set this up |
+| AWS CLI, signed in with a non-root user | M3 | Not installed |
+| Bedrock access to the chosen model | M3 (realistic notes), M4, M8 | To be checked |
+| Ollama | Optional free offline runs | Installed (`llama3.2`, `qwen2.5-coder:7b`) |
 | Docker Desktop running | M9 | Installed, not running |
-| `gcloud` and a Google Cloud project with billing | M9 | Not installed |
+
+M1 and M2 need none of the AWS items.
+
+**AWS sources:** [App Runner availability change](https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html),
+[ECS Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html),
+[load balancer idle timeout](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html).
