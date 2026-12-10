@@ -445,8 +445,9 @@ Three things beyond the original brief:
 1. **Consistency check in the verifier.** The brief checks only that a quote *exists*. Suppose the note says "patient
    denies numbness" and the LLM returns `numbness = true` with the quote "numbness". That quote is real, so it would pass.
    So a number must also appear in its quote, and a "true" fact whose sentence contains a negation word ("denies", "no",
-   "without") is treated as missing. This is a heuristic: it will send some good cases to a human and will not catch
-   every misreading.
+   "without") is treated as missing. Durations must be stated in weeks, and therapy must be described as completed, not
+   just planned. These are heuristics and only a backstop: in a test with 20 unseen misleading phrases, 14 still got
+   past them. They send some good cases to a human too.
 2. **Contradictions.** The intake agent may return a `conflicting_quote`. If that quote is also real, the fact becomes
    missing. The LLM can use it only to make the system *more* cautious.
 3. **Access token.** The deployed API requires one shared token, and each review records a reviewer name. Real user

@@ -15,8 +15,9 @@ else goes to a human. The system never denies a request on its own.
 |---|---|
 | Architecture | Done |
 | Policies and startup validation | Done |
-| Verifier, injection scanner, criteria engine, decision gate, audit ledger | Next |
-| Synthetic cases, LLM agents, Neuro SAN network, API, dashboard, evaluation, deployment | Planned |
+| Verifier, injection scanner, criteria engine, decision gate, audit ledger | Done |
+| Synthetic cases with an answer key | Next |
+| LLM agents, Neuro SAN network, API, dashboard, evaluation, deployment | Planned |
 
 ## Run the tests
 
