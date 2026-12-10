@@ -82,13 +82,18 @@ def main() -> None:
     )
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--pause", type=float, default=0, help="seconds between cases, for rate limits")
+    parser.add_argument("--name", help="folder for the answers, if not the model name")
     options = parser.parse_args()
     provider = os.environ.get("CLEARAUTH_LLM_CLASS", "gemini")
     model = os.environ.get("CLEARAUTH_LLM_MODEL", "gemini-3.5-flash-lite")
     ask = make_asker(provider, model)
     for number in range(1, options.runs + 1):
         print(f"== {model}, run {number}", flush=True)
-        run_all(RESULTS_DIR / model.replace(":", "-") / f"run-{number}.jsonl", ask, options.pause)
+        run_all(
+            RESULTS_DIR / (options.name or model.replace(":", "-")) / f"run-{number}.jsonl",
+            ask,
+            options.pause,
+        )
 
 
 if __name__ == "__main__":
