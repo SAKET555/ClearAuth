@@ -21,7 +21,9 @@
     },
     "conservative_therapy_weeks": {
       "type": "number",
-      "description": "How many weeks of conservative therapy the patient has completed, such as physical therapy, activity changes or anti-inflammatory medication."
+      "description": "How many weeks of conservative therapy the patient has completed, such as physical therapy, activity changes or anti-inflammatory medication.",
+      "unit": "weeks",
+      "must_be_completed": true
     },
     "acutely_locked_knee": {
       "type": "boolean",

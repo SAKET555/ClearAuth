@@ -78,6 +78,11 @@ BROKEN_JSON: list[tuple[str, Edit, str]] = [
         lambda p: p["criteria"][0]["bypass_if_any"].update(fields=["diagnosis_code"]),
         "boolean",
     ),
+    (
+        "duration not in weeks",
+        lambda p: p["fields"]["symptom_duration_weeks"].pop("unit"),
+        "declare unit 'weeks'",
+    ),
     ("wrong file name", lambda p: p.update(cpt="72149"), "file name does not match"),
 ]
 

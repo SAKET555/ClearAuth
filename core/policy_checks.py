@@ -15,6 +15,7 @@ from core.policy_schema import (
     MinDurationWeeks,
     Policy,
 )
+from core.text import contains_whole
 
 # Section headings in the Markdown look like "### §2.1 Symptom duration".
 _HEADING = re.compile(r"^#{2,4} §(\d+(?:\.\d+)*) .+$", re.MULTILINE)
@@ -67,6 +68,9 @@ def _criterion_problems(criterion: Criterion, policy: Policy, sections: dict[str
         *_field_problems(criterion.field, _expected_type(criterion), policy),
         *_section_problems(criterion.section, _values_to_cite(criterion), sections),
     ]
+    field = policy.fields.get(criterion.field)
+    if isinstance(criterion, MinDurationWeeks) and field and field.unit != "weeks":
+        problems.append(f"field '{criterion.field}' must declare unit 'weeks'")
     if isinstance(criterion, AgeRange) and criterion.min_age > criterion.max_age:
         problems.append("min_age is greater than max_age, so nobody could qualify")
     if criterion.bypass_if_any:
@@ -117,9 +121,4 @@ def _section_problems(number: str, values: list[str], sections: dict[str, str]) 
         return [f"section §{number} does not exist in the Markdown"]
     # Search below the heading, so the "2" in "§2.1" is never mistaken for a limit of 2.
     body = sections[number].partition("\n")[2]
-    return [f"'{value}' is not mentioned in §{number}" for value in values if not _mentions(body, value)]
-
-
-def _mentions(text: str, value: str) -> bool:
-    """Whole-value search, so "6" is not found inside "16" or "6.5"."""
-    return re.search(rf"(?<![\w.]){re.escape(value)}(?!\w|\.\d)", text) is not None
+    return [f"'{value}' is not mentioned in §{number}" for value in values if not contains_whole(body, value)]

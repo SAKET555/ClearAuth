@@ -25,6 +25,13 @@ class FieldSpec(StrictModel):
 
     type: FieldType
     description: str = Field(min_length=10)
+    # With "weeks", the quote must state the number in weeks. "6 days" cannot support the value 6.
+    unit: Literal["weeks"] | None = None
+    # With True, the sentence must say the treatment took place. "Referred for 6 weeks of therapy" does not.
+    must_be_completed: bool = False
+    # Switch off only for "is it documented?" facts. A normal examination is full of negations
+    # ("no weakness"), and those prove that the examination took place.
+    check_negation: bool = True
 
 
 class Bypass(StrictModel):

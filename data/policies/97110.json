@@ -13,7 +13,8 @@
     },
     "treatment_goals_documented": {
       "type": "boolean",
-      "description": "True if the note states specific goals for the additional visits."
+      "description": "True if the note states specific goals for the additional visits.",
+      "check_negation": false
     },
     "additional_visits_requested": {
       "type": "number",

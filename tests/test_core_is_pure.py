@@ -3,7 +3,10 @@
 import ast
 from pathlib import Path
 
-ALLOWED = {"collections", "core", "dataclasses", "hashlib", "pathlib", "pydantic", "re", "typing"}
+ALLOWED = {
+    *("collections", "dataclasses", "enum", "hashlib", "json", "pathlib", "re", "typing", "unicodedata"),
+    *("core", "pydantic"),
+}
 CORE = Path(__file__).parent.parent / "core"
 
 

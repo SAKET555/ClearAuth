@@ -5,11 +5,14 @@
   "fields": {
     "symptom_duration_weeks": {
       "type": "number",
-      "description": "How long the current low back or leg symptoms have lasted, in weeks."
+      "description": "How long the current low back or leg symptoms have lasted, in weeks.",
+      "unit": "weeks"
     },
     "conservative_therapy_weeks": {
       "type": "number",
-      "description": "How many weeks of conservative therapy the patient has completed, such as physical therapy, home exercise or anti-inflammatory medication."
+      "description": "How many weeks of conservative therapy the patient has completed, such as physical therapy, home exercise or anti-inflammatory medication.",
+      "unit": "weeks",
+      "must_be_completed": true
     },
     "diagnosis_code": {
       "type": "string",
@@ -17,7 +20,8 @@
     },
     "neurologic_exam_documented": {
       "type": "boolean",
-      "description": "True if the note records findings of a neurologic examination of the lower limbs."
+      "description": "True if the note records findings of a neurologic examination of the lower limbs.",
+      "check_negation": false
     },
     "cauda_equina_symptoms": {
       "type": "boolean",

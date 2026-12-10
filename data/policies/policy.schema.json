@@ -221,6 +221,29 @@
           "minLength": 10,
           "title": "Description",
           "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "const": "weeks",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "must_be_completed": {
+          "default": false,
+          "title": "Must Be Completed",
+          "type": "boolean"
+        },
+        "check_negation": {
+          "default": true,
+          "title": "Check Negation",
+          "type": "boolean"
         }
       },
       "required": [
