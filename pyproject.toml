@@ -16,6 +16,11 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+llm = [
+    "langchain>=1.5.3",
+    "langchain-google-genai>=4.6.0",
+    "langchain-ollama>=1.2.0",
+]
 
 [tool.uv]
 # This is an application we run from the repository, not a library we install.
@@ -35,8 +40,11 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # Tests contain look-alike characters on purpose.
 "tests/*" = ["RUF001"]
+# Rows and sentences are easier to check when each stays on one line.
+"scripts/case_specs.py" = ["E501"]
+"scripts/note_writer.py" = ["E501"]
 
 [tool.mypy]
 strict = true
-files = ["core", "backend", "scripts", "tests"]
+files = ["core", "backend", "eval", "scripts", "tests"]
 plugins = ["pydantic.mypy"]
