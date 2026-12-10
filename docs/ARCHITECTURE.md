@@ -373,13 +373,15 @@ there is at least one criterion, every criterion is `met`, the scan is clean, an
   not by random variation. It is also cheaper.
 - **C uses the same model** and may answer only `APPROVE` or `PEND`, to keep the comparison fair.
 - **B is switched on only in evaluation code.** There is no environment variable or API option to disable verification.
-- **The answer key comes from a separate labelling function** that never imports `core/criteria.py`.
+- **The answer key comes from a separate labelling function** that never imports `core`.
+- **The notes were written by one small local model** (Llama 3.2) from fixed facts, then checked by code and read in full.
+  8 of the 60 use plain sentences instead. Real clinical notes are longer and messier.
 - Token counts come from Neuro SAN's own reports, which it describes as approximate. We will label them as estimates.
 
 Two limits to state openly:
 
 - **Zero observed is not zero risk.** With 0 false approvals in *n* independent cases, the true rate could still be up to
-  about 3/*n* (the "rule of three"). For 45 cases that is roughly 7%. Re-running the same cases does not increase *n*.
+  about 3/*n* (the "rule of three"). For our 39 `PEND` cases that is roughly 8%. Re-running the same cases does not increase *n*.
 - **"Must be 0 for A" is a target, not a promise.** If the evaluation finds a false approval, we will report it, fix the
   cause, and say that we did.
 
