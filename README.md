@@ -18,8 +18,9 @@ else goes to a human. The system never denies a request on its own.
 | Verifier, injection scanner, criteria engine, decision gate, audit ledger | Done |
 | 60 synthetic cases with an independent answer key | Done |
 | LLM agents and Neuro SAN network | Done |
-| Evaluation against simpler designs | Next |
-| API, dashboard, deployment | Planned |
+| API, audit trail and reviewer dashboard | Done |
+| Evaluation against simpler designs | Running |
+| Deployment | Planned |
 
 ## Run the tests
 
@@ -30,9 +31,19 @@ uv sync
 uv run pytest
 ```
 
-## Run the agent network
+## Run the dashboard
 
-Copy `.env.example` to `.env` and choose an LLM: Gemini, a local Ollama model, or the built-in pretend LLM (no key).
+Requires [Node.js](https://nodejs.org/) to build the pages once. Copy `.env.example` to `.env` and choose an LLM: Gemini,
+a local Ollama model, or the built-in pretend LLM (no key).
+
+```
+cd frontend && npm ci && npm run build && cd ..
+uv run --env-file .env uvicorn backend.app:app
+```
+
+Open http://localhost:8000 and load one of the example notes.
+
+## Run the agent network
 
 Process one synthetic case and print every step:
 
