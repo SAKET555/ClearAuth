@@ -47,6 +47,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 # Rows and sentences are easier to check when each stays on one line.
 "scripts/case_specs.py" = ["E501"]
 "scripts/note_writer.py" = ["E501"]
+"eval/report.py" = ["E501"]
 
 [tool.mypy]
 strict = true
