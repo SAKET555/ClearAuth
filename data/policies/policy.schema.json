@@ -1,0 +1,422 @@
+{
+  "$defs": {
+    "AgeRange": {
+      "additionalProperties": false,
+      "description": "The value must be between `min_age` and `max_age`, both included.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "field": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field",
+          "type": "string"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        },
+        "bypass_if_any": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bypass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "age_range",
+          "title": "Type",
+          "type": "string"
+        },
+        "min_age": {
+          "minimum": 0,
+          "title": "Min Age",
+          "type": "integer"
+        },
+        "max_age": {
+          "maximum": 130,
+          "title": "Max Age",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "field",
+        "section",
+        "type",
+        "min_age",
+        "max_age"
+      ],
+      "title": "AgeRange",
+      "type": "object"
+    },
+    "AnyOf": {
+      "additionalProperties": false,
+      "description": "The value must be one of `allowed`, e.g. a list of diagnosis codes.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "field": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field",
+          "type": "string"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        },
+        "bypass_if_any": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bypass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "any_of",
+          "title": "Type",
+          "type": "string"
+        },
+        "allowed": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "field",
+        "section",
+        "type",
+        "allowed"
+      ],
+      "title": "AnyOf",
+      "type": "object"
+    },
+    "Bypass": {
+      "additionalProperties": false,
+      "description": "If any of these boolean facts is true, the criterion it belongs to is waived.",
+      "properties": {
+        "fields": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "section"
+      ],
+      "title": "Bypass",
+      "type": "object"
+    },
+    "FactTrue": {
+      "additionalProperties": false,
+      "description": "The fact must be true.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "field": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field",
+          "type": "string"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        },
+        "bypass_if_any": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bypass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "fact_true",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "field",
+        "section",
+        "type"
+      ],
+      "title": "FactTrue",
+      "type": "object"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "description": "One fact the intake agent must look for. The description becomes part of its prompt.",
+      "properties": {
+        "type": {
+          "enum": [
+            "number",
+            "boolean",
+            "string"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "description"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    },
+    "MaxCount": {
+      "additionalProperties": false,
+      "description": "The value must be at most `max_count`. Exactly `max_count` counts as met.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "field": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field",
+          "type": "string"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        },
+        "bypass_if_any": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bypass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "max_count",
+          "title": "Type",
+          "type": "string"
+        },
+        "max_count": {
+          "minimum": 0,
+          "title": "Max Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "field",
+        "section",
+        "type",
+        "max_count"
+      ],
+      "title": "MaxCount",
+      "type": "object"
+    },
+    "MinDurationWeeks": {
+      "additionalProperties": false,
+      "description": "The value must be at least `min_weeks`. Exactly `min_weeks` counts as met.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 10,
+          "title": "Description",
+          "type": "string"
+        },
+        "field": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field",
+          "type": "string"
+        },
+        "section": {
+          "description": "Policy section number, e.g. 2.1",
+          "pattern": "^\\d+(\\.\\d+)*$",
+          "title": "Section",
+          "type": "string"
+        },
+        "bypass_if_any": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bypass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "min_duration_weeks",
+          "title": "Type",
+          "type": "string"
+        },
+        "min_weeks": {
+          "exclusiveMinimum": 0,
+          "title": "Min Weeks",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "field",
+        "section",
+        "type",
+        "min_weeks"
+      ],
+      "title": "MinDurationWeeks",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "All rules for one procedure.",
+  "properties": {
+    "cpt": {
+      "pattern": "^\\d{5}$",
+      "title": "Cpt",
+      "type": "string"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "fields": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*$": {
+          "$ref": "#/$defs/FieldSpec"
+        }
+      },
+      "title": "Fields",
+      "type": "object"
+    },
+    "criteria": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "age_range": "#/$defs/AgeRange",
+            "any_of": "#/$defs/AnyOf",
+            "fact_true": "#/$defs/FactTrue",
+            "max_count": "#/$defs/MaxCount",
+            "min_duration_weeks": "#/$defs/MinDurationWeeks"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/MinDurationWeeks"
+          },
+          {
+            "$ref": "#/$defs/FactTrue"
+          },
+          {
+            "$ref": "#/$defs/AnyOf"
+          },
+          {
+            "$ref": "#/$defs/MaxCount"
+          },
+          {
+            "$ref": "#/$defs/AgeRange"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Criteria",
+      "type": "array"
+    }
+  },
+  "required": [
+    "cpt",
+    "version",
+    "title",
+    "fields",
+    "criteria"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

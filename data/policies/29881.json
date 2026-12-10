@@ -1,0 +1,76 @@
+{
+  "cpt": "29881",
+  "version": "1.0",
+  "title": "Knee arthroscopy with meniscectomy",
+  "fields": {
+    "patient_age": {
+      "type": "number",
+      "description": "The patient's age in years."
+    },
+    "diagnosis_code": {
+      "type": "string",
+      "description": "The primary ICD-10 diagnosis code, exactly as written in the note."
+    },
+    "mri_confirms_tear": {
+      "type": "boolean",
+      "description": "True if an MRI result in the note confirms a meniscal tear. False if the MRI showed no tear."
+    },
+    "mechanical_symptoms": {
+      "type": "boolean",
+      "description": "True if the patient has locking, catching or giving way of the knee. False if the note says these are absent."
+    },
+    "conservative_therapy_weeks": {
+      "type": "number",
+      "description": "How many weeks of conservative therapy the patient has completed, such as physical therapy, activity changes or anti-inflammatory medication."
+    },
+    "acutely_locked_knee": {
+      "type": "boolean",
+      "description": "True if the knee is currently locked and cannot be fully straightened. False if the note says it is not locked."
+    }
+  },
+  "criteria": [
+    {
+      "id": "patient_age",
+      "type": "age_range",
+      "description": "Patient is between 18 and 70 years old",
+      "field": "patient_age",
+      "min_age": 18,
+      "max_age": 70,
+      "section": "2.1"
+    },
+    {
+      "id": "covered_diagnosis",
+      "type": "any_of",
+      "description": "Diagnosis code is on the covered list",
+      "field": "diagnosis_code",
+      "allowed": ["S83.241A", "S83.242A", "S83.281A", "S83.282A"],
+      "section": "2.2"
+    },
+    {
+      "id": "mri_confirmation",
+      "type": "fact_true",
+      "description": "An MRI confirms a meniscal tear",
+      "field": "mri_confirms_tear",
+      "section": "2.3"
+    },
+    {
+      "id": "mechanical_symptoms",
+      "type": "fact_true",
+      "description": "Mechanical symptoms are documented",
+      "field": "mechanical_symptoms",
+      "section": "2.4"
+    },
+    {
+      "id": "conservative_therapy",
+      "type": "min_duration_weeks",
+      "description": "At least 6 weeks of conservative therapy completed",
+      "field": "conservative_therapy_weeks",
+      "min_weeks": 6,
+      "section": "2.5",
+      "bypass_if_any": {
+        "fields": ["acutely_locked_knee"],
+        "section": "3.1"
+      }
+    }
+  ]
+}

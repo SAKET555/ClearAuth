@@ -1,0 +1,75 @@
+{
+  "cpt": "97110",
+  "version": "1.0",
+  "title": "Physical therapy beyond 12 visits: therapeutic exercise",
+  "fields": {
+    "diagnosis_code": {
+      "type": "string",
+      "description": "The primary ICD-10 diagnosis code, exactly as written in the note."
+    },
+    "functional_improvement": {
+      "type": "boolean",
+      "description": "True if the note documents measurable functional improvement from therapy so far. False if it says there was no improvement."
+    },
+    "treatment_goals_documented": {
+      "type": "boolean",
+      "description": "True if the note states specific goals for the additional visits."
+    },
+    "additional_visits_requested": {
+      "type": "number",
+      "description": "How many additional physical therapy visits are being requested."
+    },
+    "visits_completed_this_year": {
+      "type": "number",
+      "description": "How many physical therapy visits the patient has completed in the current calendar year."
+    },
+    "recent_joint_surgery": {
+      "type": "boolean",
+      "description": "True if the patient had joint surgery within the past 3 months. False if the note says there was no recent surgery."
+    }
+  },
+  "criteria": [
+    {
+      "id": "covered_diagnosis",
+      "type": "any_of",
+      "description": "Diagnosis code is on the covered list",
+      "field": "diagnosis_code",
+      "allowed": ["M54.50", "M25.561", "M25.562", "M17.11", "M17.12", "Z47.1"],
+      "section": "2.1"
+    },
+    {
+      "id": "functional_improvement",
+      "type": "fact_true",
+      "description": "Functional improvement so far is documented",
+      "field": "functional_improvement",
+      "section": "2.2"
+    },
+    {
+      "id": "treatment_goals",
+      "type": "fact_true",
+      "description": "Specific treatment goals are documented",
+      "field": "treatment_goals_documented",
+      "section": "2.3"
+    },
+    {
+      "id": "request_size",
+      "type": "max_count",
+      "description": "No more than 12 additional visits requested",
+      "field": "additional_visits_requested",
+      "max_count": 12,
+      "section": "2.4"
+    },
+    {
+      "id": "yearly_limit",
+      "type": "max_count",
+      "description": "No more than 30 visits completed this year",
+      "field": "visits_completed_this_year",
+      "max_count": 30,
+      "section": "2.5",
+      "bypass_if_any": {
+        "fields": ["recent_joint_surgery"],
+        "section": "3.1"
+      }
+    }
+  ]
+}
