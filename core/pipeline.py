@@ -31,6 +31,10 @@ from core.verifier import verify_facts
 INTAKE_AGENT = "intake_agent"
 LETTER_AGENT = "letter_agent"
 MAX_LETTER_LENGTH = 4000
+_CORRECTION = (
+    "Your last reply was not valid. Reply with one JSON object only. Every field name must have its own "
+    "object with value, quote and conflicting_quote."
+)
 
 
 class AgentCaller(Protocol):
@@ -140,7 +144,7 @@ async def _extract(policy: Policy, note: str, call_agent: AgentCaller) -> dict[s
         try:
             return parse_facts(policy, await call_agent(INTAKE_AGENT, args))
         except ValueError:
-            args = args | {"correction": "Your last reply was not valid. Reply with the JSON object only."}
+            args = args | {"correction": _CORRECTION}
     return None
 
 
