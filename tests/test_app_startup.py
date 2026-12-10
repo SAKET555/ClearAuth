@@ -10,7 +10,7 @@ from core.policies import PolicyError
 
 
 def test_app_starts_with_the_real_policies() -> None:
-    with TestClient(create_app()) as client:
+    with TestClient(create_app(database_url="sqlite://")) as client:
         assert client.get("/api/health").json() == {"status": "ok"}
 
 

@@ -8,6 +8,7 @@ dependencies = [
     "langchain-google-genai>=4.6.0",
     "neuro-san==0.7.27",
     "pydantic>=2.9,<3",
+    "sqlalchemy>=2.1",
     "uvicorn>=0.30",
 ]
 
