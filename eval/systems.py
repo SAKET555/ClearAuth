@@ -49,7 +49,7 @@ def decide_without_verification(
 
 
 def decide_without_conflict_check(policy: Policy, note: str, extracted: dict[str, ExtractedFact]) -> Label:
-    """System A minus its last step, worked out from A's saved answers. No LLM is needed."""
+    """Replay A's saved answers without the conflict check, which was tried, measured and removed."""
     criteria = check_criteria(policy, verify_facts(policy, note, extracted))
     return decide(criteria, scan_note(note)).decision.value
 

@@ -48,11 +48,10 @@ ClearAuth Demo Health Plan"""
 
 
 class MockChatModel(BaseChatModel):
-    """Plays all agents. It recognises each one by its instructions."""
+    """Plays all three agents. It recognises each one by its instructions."""
 
-    # Neuro SAN passes these settings from the network file. They have no effect here.
+    # Neuro SAN passes the configured name. It has no effect here.
     model_name: str = "mock"
-    temperature: float | None = None
 
     @property
     def _llm_type(self) -> str:
@@ -74,8 +73,6 @@ class MockChatModel(BaseChatModel):
         instructions, request = str(messages[0].content), str(messages[-1].content)
         if "You are the intake agent" in instructions:
             return AIMessage(content=extract(request))
-        if "You are the conflict agent" in instructions:
-            return AIMessage(content=json.dumps(dict.fromkeys(re.findall(r"- (\w+): '", request))))
         if "You are the letter agent" in instructions:
             return AIMessage(content=_LETTER.format(items=request.split("open_items is", 1)[-1].strip(" '.")))
         if isinstance(messages[-1], ToolMessage):
