@@ -392,11 +392,13 @@ there is at least one criterion, every criterion is `met`, the scan is clean, an
 | **C. LLM decides** | LLM | No | LLM |
 
 - **A and B share the same LLM extraction** for each case and run. Any difference between them is caused by the verifier,
-  not by random variation. It is also cheaper.
+  not by random variation. It is also cheaper. (Since the conflict check was added, A differs from B by both steps. The
+  report therefore also shows A without that check, worked out from the same answers.)
 - **C uses the same model** and may answer only `APPROVE` or `PEND`, to keep the comparison fair.
 - **B is switched on only in evaluation code.** There is no environment variable or API option to disable verification.
 - **The answer key comes from a separate labelling function** that never imports `core`.
-- **The notes were written by one small local model** (Llama 3.2) from fixed facts, then checked by code and read in full.
+- **The notes were written by one small local model** (Llama 3.2) from fixed facts, then checked by code and a read-through.
+  No independent person has checked the labels yet.
   8 of the 60 use plain sentences instead. Real clinical notes are longer and messier.
 - Token counts come from Neuro SAN's own reports, which it describes as approximate. We will label them as estimates.
 
