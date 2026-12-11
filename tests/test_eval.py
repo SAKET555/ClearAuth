@@ -6,9 +6,9 @@ from core.models import ExtractedFact, FactStatus, ScanResult, VerifiedFact
 from eval.cases import load_cases
 from eval.labels import Label
 from eval.metrics import field_hits, negation_counts, pair_up, same_value, score
-from eval.records import Record
+from eval.records import RESULTS_DIR, Record, load_records
 from eval.report import build_report, spread
-from eval.systems import decide_without_verification, read_decision
+from eval.systems import decide_without_conflict_check, decide_without_verification, read_decision
 from tests.helpers import POLICIES, claim
 from tests.test_decision_path import GOOD_FACTS
 
@@ -113,3 +113,29 @@ def test_report_shows_the_range_and_every_mistake() -> None:
     assert "| **Wrongly approved** (of 39) | 19.5 (0 to 39) |" in report
     assert report.count("every criterion looked met") == 39
     assert spread([3, 3]) == "3"
+
+
+def test_removing_the_conflict_check_reproduces_the_baseline() -> None:
+    """The baseline ran before that check existed, so replaying its answers must give the same decisions."""
+    cases = {case.id: case for case in CASES}
+    saved = [
+        saved_record
+        for file in (RESULTS_DIR / "llama3.2-cpu").glob("run-*.jsonl")
+        for saved_record in load_records(file)
+    ]
+    assert len(saved) == 180
+    for saved_record in saved:
+        case = cases[saved_record.case_id]
+        replayed = decide_without_conflict_check(POLICIES[case.cpt], case.note, saved_record.extracted)
+        assert replayed == saved_record.a, case.id
+
+
+def test_report_counts_approvals_stopped_by_the_conflict_check() -> None:
+    saved = {r.case_id: r for r in load_records(RESULTS_DIR / "llama3.2-cpu" / "run-1.jsonl")}
+    # In this run, case-052 was approved wrongly and case-001 rightly. Pretend the check stopped both.
+    for case_id in ("case-052", "case-001"):
+        assert saved[case_id].a == "APPROVE"
+        saved[case_id] = saved[case_id].model_copy(update={"a": "PEND"})
+    report = build_report("fake", [pair_up(CASES, list(saved.values()))])
+    assert "| Wrongly approved | 1 | 0 |" in report
+    assert "| Rightly approved | 19 | 18 |" in report

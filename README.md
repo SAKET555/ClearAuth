@@ -19,7 +19,7 @@ else goes to a human. The system never denies a request on its own.
 | 60 synthetic cases with an independent answer key | Done |
 | LLM agents and Neuro SAN network | Done |
 | API, audit trail and reviewer dashboard | Done |
-| Evaluation against simpler designs | Done, see [results](eval/results.md) |
+| Evaluation against simpler designs | Done, see [results](eval/results/llama3.2-cpu/report.md) |
 | Deployment | Planned |
 
 ## Run the tests

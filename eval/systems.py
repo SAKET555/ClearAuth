@@ -12,6 +12,8 @@ from core.criteria import check_criteria
 from core.gate import decide
 from core.models import ExtractedFact, FactStatus, ScanResult, VerifiedFact
 from core.policy_schema import Policy
+from core.scanner import scan_note
+from core.verifier import verify_facts
 from eval.labels import Label
 
 AskLlm = Callable[[str], tuple[str, int, int]]  # Prompt in; reply, input tokens and output tokens out.
@@ -44,6 +46,12 @@ def decide_without_verification(
         if fact.value is not None
     }
     return decide(check_criteria(policy, believed), scan).decision.value
+
+
+def decide_without_conflict_check(policy: Policy, note: str, extracted: dict[str, ExtractedFact]) -> Label:
+    """System A minus its last step, worked out from A's saved answers. No LLM is needed."""
+    criteria = check_criteria(policy, verify_facts(policy, note, extracted))
+    return decide(criteria, scan_note(note)).decision.value
 
 
 def decide_with_llm(policy_text: str, note: str, ask: AskLlm) -> tuple[Label, str, int, int]:
