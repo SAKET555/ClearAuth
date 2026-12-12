@@ -5,7 +5,7 @@ heuristics. They are written to err towards a human: a wrong alarm costs a revie
 a missed misreading could cause a wrong approval.
 
 They are a backstop, not a guarantee. They only matter when the LLM has already misread the note, and
-many phrasings still get past them (see "Known limits" for M2 in docs/LEARNING_NOTES.md).
+many phrasings still get past them (see section 12 of docs/ARCHITECTURE.md).
 """
 
 import re

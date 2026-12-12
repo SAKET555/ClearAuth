@@ -1,7 +1,7 @@
 # ClearAuth: Architecture
 
-Status: **approved.** Hosting is Google Cloud Run with Gemini, as in the original brief. AWS was considered in detail and
-rejected on cost (section 11).
+Hosting is designed for Google Cloud Run with Gemini (not deployed yet). AWS was considered and rejected on cost
+(section 11).
 
 > Synthetic data only. "ClearAuth Demo Health Plan" and its policies are fictional.
 
@@ -17,8 +17,7 @@ Contents:
 [9. Evaluation](#9-evaluation-design) ·
 [10. Layout](#10-repository-layout) ·
 [11. Deployment](#11-deployment) ·
-[12. Agreed additions](#12-agreed-additions) ·
-[13. Prerequisites](#13-prerequisites-by-milestone)
+[12. Additional safeguards](#12-additional-safeguards)
 
 ---
 
@@ -251,7 +250,7 @@ they *mean* the same thing; that needs human review.
 
 ### D5. Scan for injection before calling the LLM
 
-Your brief lists the scan after verification. I recommend running it first. The result is the same, but if the LLM then
+The scan could also run after verification. Running it first gives the same result, but if the LLM then
 fails, the scan has already been recorded. A flagged note is still extracted, so the reviewer sees the evidence, but it
 can no longer be auto-approved.
 
@@ -339,7 +338,7 @@ recorded in every `DECISION` ledger entry.
 
 ### D14. Two health endpoints, not one
 
-`GET /api/ready` returns 503 if the policies or the ledger chain are invalid, as your brief asks. But Cloud Run must **not**
+`GET /api/ready` returns 503 if the policies or the ledger chain are invalid. But Cloud Run must **not**
 use it as its liveness check: a tampered ledger would make it restart the container again and again, taking the audit page
 offline exactly when someone needs it. So Cloud Run checks `GET /api/health`, which only says "the process is alive".
 
@@ -394,19 +393,18 @@ there is at least one criterion, every criterion is `met`, the scan is clean, an
 - **The notes were written by one small local model** (Llama 3.2) from fixed facts, then checked by code and a read-through.
   No independent person has checked the labels yet.
   8 of the 60 use plain sentences instead. Real clinical notes are longer and messier.
-- Token counts come from Neuro SAN's own reports, which it describes as approximate. We will label them as estimates.
+- Token counts come from Neuro SAN's own reports, which it describes as approximate. They are labelled as estimates.
 
 Two limits to state openly:
 
 - **Zero observed is not zero risk.** With 0 false approvals in *n* independent cases, the true rate could still be up to
   about 3/*n* (the "rule of three"). For our 39 `PEND` cases that is roughly 8%. Re-running the same cases does not increase *n*.
-- **"Must be 0 for A" is a target, not a promise.** If the evaluation finds a false approval, we will report it, fix the
-  cause, and say that we did. This happened. The
-  cause is not fixed yet (D6b).
+- **"Must be 0 for A" is a target, not a promise.** If the evaluation finds a false approval, it is reported, the
+  cause is fixed if possible, and the change is stated. This happened, and the cause is not fixed yet (D6b).
 
 ## 10. Repository layout
 
-Your layout, with three small additions:
+The layout, with the reason for three less obvious folders:
 
 ```text
 clearauth/
@@ -422,7 +420,7 @@ clearauth/
   config/                  llm_config.hocon                    <- added: follows `ns init`
 ```
 
-We will write these files by hand instead of keeping `ns init` output, which imported 31 files of example agents.
+These files are written by hand instead of keeping `ns init` output, which imported 31 files of example agents.
 
 ## 11. Deployment
 
@@ -443,14 +441,14 @@ is mostly idle costs almost nothing.
 |---|---|
 | AWS ECS on Fargate | A good fit technically, but the container and load balancer cost money every hour, even when idle |
 | AWS App Runner | Closest AWS match to Cloud Run, but closed to new customers since 30 April 2026 |
-| A virtual machine | You must patch and secure the server yourself |
+| A virtual machine | The server must be patched and secured by hand |
 | Kubernetes | Far more machinery than one container needs |
 
 **Trade-off:** after a quiet period, the first visitor waits while the container starts. Loading Neuro SAN alone took over
-5 seconds on this laptop. We will measure the real figure in M9.
+5 seconds on a laptop. The real figure on Cloud Run has not been measured.
 
 **Database.** Cloud Run's disk is temporary, so SQLite would lose its data. Production uses Postgres through
-`DATABASE_URL`. Google's Cloud SQL is billed while it runs, so we will compare it with a free-tier Postgres provider in M9.
+`DATABASE_URL`. Google's Cloud SQL is billed while it runs, so a free-tier Postgres provider may be cheaper.
 
 **Not tied to Google.** The app is a standard container configured by environment variables. Moving to AWS would mean ECS
 Fargate, RDS and AWS Secrets Manager, with no change to `core/`. One thing to remember there: AWS load balancers close
@@ -459,11 +457,11 @@ connections after 60 idle seconds by default, which is shorter than our 90-secon
 **Privacy.** Application logs contain case IDs only, never note text. Real patient data would need a HIPAA agreement and
 much more; this project uses synthetic data only.
 
-## 12. Agreed additions
+## 12. Additional safeguards
 
-Three things beyond the original brief:
+Three things beyond quote checking:
 
-1. **Consistency check in the verifier.** The brief checks only that a quote *exists*. Suppose the note says "patient
+1. **Consistency check in the verifier.** Quote checking only proves that a quote *exists*. Suppose the note says "patient
    denies numbness" and the LLM returns `numbness = true` with the quote "numbness". That quote is real, so it would pass.
    So a number must also appear in its quote, and a "true" fact whose sentence contains a negation word ("denies", "no",
    "without") is treated as missing. Durations must be stated in weeks, and therapy must be described as completed, not
@@ -474,13 +472,3 @@ Three things beyond the original brief:
    almost never reports one (D6b).
 3. **Access token.** The deployed API requires one shared token, and each review records a reviewer name. Real user
    accounts are out of scope.
-
-## 13. Prerequisites by milestone
-
-| Needed | For | Status on this machine |
-|---|---|---|
-| Python 3.12, `uv`, Node, git | M1 onwards | Installed |
-| `GOOGLE_API_KEY` from Google AI Studio | M3 (realistic notes), M4, M8 | Not set |
-| Ollama | Optional free offline runs | Installed (`llama3.2`, `qwen2.5-coder:7b`) |
-| Docker Desktop running | M9 | Installed, not running |
-| `gcloud` and a Google Cloud project with billing and a budget alert | M9 | Not installed |

@@ -14,6 +14,10 @@ __pycache__/
 node_modules/
 dist/
 
+# Personal study notes, kept on this computer only
+docs/LEARNING_NOTES.md
+docs/LABEL_CHECK.md
+
 # Local data and logs
 *.db
 logs/

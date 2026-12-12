@@ -92,4 +92,3 @@ The case goes into the client's private `sly_data`, not into the chat:
 ## Documentation
 
 - [Architecture and design decisions](docs/ARCHITECTURE.md)
-- [Learning notes](docs/LEARNING_NOTES.md)
