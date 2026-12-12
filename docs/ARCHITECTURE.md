@@ -271,7 +271,7 @@ approval. It could stop an approval, never cause one.
   ([results](../eval/results/llama3.2-cpu-conflict-check/report.md)). So it was removed.
 
 The weakness it was meant to fix is **still open**. A stronger model may do this job better, but that has not been
-measured. The code is in the git history (commit `669056b`).
+measured. The code is in the git history (commit `59eff0c`).
 
 ### D7. Quote matching is exact after light normalising
 
