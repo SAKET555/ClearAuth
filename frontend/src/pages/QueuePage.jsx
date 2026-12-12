@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { listCases, listPolicies, type Status } from '@/api'
+import { listCases, listPolicies } from '@/api'
 import { NewCaseForm } from '@/components/NewCaseForm'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +8,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useData } from '@/useData'
 
-const FILTERS: [string, Status | null][] = [
+// Each filter is [label, status to show]. null shows every case.
+const FILTERS = [
   ['All', null],
   ['Needs review', 'PENDING_REVIEW'],
   ['Auto-approved', 'AUTO_APPROVED'],
@@ -17,12 +18,12 @@ const FILTERS: [string, Status | null][] = [
 export function QueuePage() {
   const cases = useData(listCases)
   const policies = useData(listPolicies)
-  const [filter, setFilter] = useState<Status | null>(null)
+  const [filter, setFilter] = useState(null)
   if (cases.error) throw cases.error
   if (!cases.data) return <p>Loading…</p>
 
   const all = cases.data
-  const matching = (status: Status | null) => all.filter((item) => !status || item.status === status)
+  const matching = (status) => all.filter((item) => !status || item.status === status)
   return (
     <div className="space-y-6">
       <NewCaseForm

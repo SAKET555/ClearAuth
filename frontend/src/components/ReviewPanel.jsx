@@ -1,24 +1,24 @@
 import { useState } from 'react'
-import { type CaseDetail, reviewCase } from '@/api'
+import { reviewCase } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
 /** Only a person can deny, and only with a reason. The backend checks this again. */
-export function ReviewPanel({ caseId, onDone }: { caseId: string; onDone: (updated: CaseDetail) => void }) {
+export function ReviewPanel({ caseId, onDone }) {
   const [reviewer, setReviewer] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function decide(action: 'APPROVE' | 'DENY') {
+  async function decide(action) {
     setBusy(true)
     setError('')
     try {
       onDone(await reviewCase(caseId, action, reviewer, reason))
     } catch (problem) {
-      setError((problem as Error).message)
+      setError(problem.message)
       setBusy(false)
     }
   }

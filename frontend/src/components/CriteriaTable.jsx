@@ -1,14 +1,8 @@
-import type { Criterion } from '@/api'
 import { OutcomeBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-interface Props {
-  criteria: Criterion[]
-  onOpenSection: (section: string) => void
-}
-
-export function CriteriaTable({ criteria, onOpenSection }: Props) {
+export function CriteriaTable({ criteria, onOpenSection }) {
   return (
     <Table>
       <TableHeader>

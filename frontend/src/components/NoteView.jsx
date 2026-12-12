@@ -1,17 +1,15 @@
-import type { Fact } from '@/api'
-
 /** The note, with the text behind every verified fact highlighted. */
-export function NoteView({ note, facts }: { note: string; facts: Record<string, Fact> }) {
+export function NoteView({ note, facts }) {
   // Python counts characters, JavaScript counts UTF-16 units. They differ for some symbols, so split by character.
   const characters = Array.from(note)
-  const names: string[][] = characters.map(() => [])
+  const names = characters.map(() => [])
   for (const [name, fact] of Object.entries(facts)) {
     if (fact.status !== 'verified' || !fact.note_span) continue
     for (let i = fact.note_span[0]; i < fact.note_span[1]; i++) names[i]?.push(name.replaceAll('_', ' '))
   }
 
   // Join neighbouring characters that support the same facts. Quotes may overlap.
-  const parts: { text: string; label: string }[] = []
+  const parts = []
   characters.forEach((character, i) => {
     const label = names[i].join(', ')
     const last = parts.at(-1)

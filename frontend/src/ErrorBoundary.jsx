@@ -1,13 +1,13 @@
-import { Component, type ReactNode } from 'react'
+import { Component } from 'react'
 import { ApiError, saveToken } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 /** Shows any page's error. If the server asks for an access token, it shows a form for it instead. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null }
+export class ErrorBoundary extends Component {
+  state = { error: null }
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(error) {
     return { error }
   }
 

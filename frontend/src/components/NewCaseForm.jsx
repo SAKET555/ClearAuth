@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { createCase, type Policy } from '@/api'
+import { createCase } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { EXAMPLES } from '@/examples'
 
-export function NewCaseForm({ policies, onCreated }: { policies: Policy[]; onCreated: (id: string) => void }) {
+export function NewCaseForm({ policies, onCreated }) {
   const [cpt, setCpt] = useState('72148')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,7 +17,7 @@ export function NewCaseForm({ policies, onCreated }: { policies: Policy[]; onCre
     try {
       onCreated((await createCase(cpt, note)).id)
     } catch (problem) {
-      setError((problem as Error).message)
+      setError(problem.message)
       setBusy(false)
     }
   }

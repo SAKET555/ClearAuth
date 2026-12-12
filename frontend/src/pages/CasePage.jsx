@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { type CaseDetail, getCase, listPolicies } from '@/api'
+import { getCase, listPolicies } from '@/api'
 import { CriteriaTable } from '@/components/CriteriaTable'
 import { NoteView } from '@/components/NoteView'
 import { ReviewPanel } from '@/components/ReviewPanel'
@@ -7,11 +7,11 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useData } from '@/useData'
 
-export function CasePage({ id }: { id: string }) {
+export function CasePage({ id }) {
   const loaded = useData(useCallback(() => getCase(id), [id]))
   const policies = useData(listPolicies)
-  const [reviewed, setReviewed] = useState<CaseDetail | null>(null)
-  const [section, setSection] = useState<string | null>(null)
+  const [reviewed, setReviewed] = useState(null)
+  const [section, setSection] = useState(null)
   if (loaded.error) throw loaded.error
   const item = reviewed ?? loaded.data
   if (!item) return <p>Loading…</p>
