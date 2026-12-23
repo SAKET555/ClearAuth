@@ -23,7 +23,7 @@ APPROVE = PipelineResult(
 REVIEW = {"action": "APPROVE", "reviewer": "Sam"}
 
 
-def process(cpt: str, note: str) -> PipelineResult:
+def process(policy_id: str, note: str) -> PipelineResult:
     """Approves only notes that say so, which lets each test choose the outcome."""
     return APPROVE if "good" in note else failed_result("r", "test")
 
@@ -40,7 +40,7 @@ def client(url: str) -> Iterator[TestClient]:
 
 
 def submit(client: TestClient, note: str = "unclear note") -> str:
-    response = client.post("/api/cases", json={"cpt": "72148", "note": note})
+    response = client.post("/api/cases", json={"policy_id": "72148", "note": note})
     assert response.status_code == 201
     return str(response.json()["id"])
 
@@ -62,7 +62,12 @@ def test_machine_approves_or_hands_over(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     "body",
-    [{"cpt": "721", "note": "x"}, {"cpt": "72148", "note": "  "}, {"cpt": "72148", "note": "x" * 20_001}, {}],
+    [
+        {"policy_id": "NOT an id", "note": "x"},
+        {"policy_id": "72148", "note": "  "},
+        {"policy_id": "72148", "note": "x" * 20_001},
+        {},
+    ],
 )
 def test_invalid_case_is_refused(client: TestClient, body: dict[str, str]) -> None:
     assert client.post("/api/cases", json=body).status_code == 422
@@ -146,5 +151,5 @@ def test_access_token(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_policies_include_their_sections(client: TestClient) -> None:
-    policies = {policy["cpt"]: policy for policy in client.get("/api/policies").json()}
+    policies = {policy["policy_id"]: policy for policy in client.get("/api/policies").json()}
     assert "6 weeks" in policies["72148"]["sections"]["2.1"]

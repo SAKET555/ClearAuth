@@ -17,19 +17,19 @@ export function CasePage({ id }) {
   if (!item) return <p>Loading…</p>
 
   const { result } = item
-  const policy = policies.data?.find((candidate) => candidate.cpt === item.cpt)
+  const policy = policies.data?.find((candidate) => candidate.policy_id === item.policy_id)
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">
-          {item.cpt}: {item.title}
+          {item.policy_id}: {item.title}
         </h1>
         <StatusBadge status={item.status} />
       </div>
 
       {item.flagged && (
         <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-4 text-rose-900">
-          <strong>Possible injection.</strong> This note contains text that may be trying to give the system
+          <strong>Possible injection.</strong> This request contains text that may be trying to give the system
           instructions, so it cannot be approved automatically. Found:{' '}
           {result?.scan.matches.map((match) => `“${match.text}”`).join(', ')}
         </div>
@@ -39,7 +39,7 @@ export function CasePage({ id }) {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Clinical note</CardTitle>
+              <CardTitle className="first-letter:uppercase">{policy?.domain.document ?? 'Request'}</CardTitle>
             </CardHeader>
             <CardContent>
               <NoteView note={item.note} facts={result?.facts ?? {}} />
@@ -49,7 +49,7 @@ export function CasePage({ id }) {
           {result?.letter && (
             <Card>
               <CardHeader>
-                <CardTitle>Draft letter to the doctor</CardTitle>
+                <CardTitle>Draft letter to the {policy?.domain.recipient.toLowerCase() ?? 'sender'}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="mb-3 text-sm text-muted-foreground">Written by an LLM. Check it before sending.</p>

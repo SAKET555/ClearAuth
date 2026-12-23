@@ -126,7 +126,7 @@ def test_removing_the_conflict_check_reproduces_the_baseline() -> None:
     assert len(saved) == 180
     for saved_record in saved:
         case = cases[saved_record.case_id]
-        replayed = decide_without_conflict_check(POLICIES[case.cpt], case.note, saved_record.extracted)
+        replayed = decide_without_conflict_check(POLICIES[case.policy_id], case.note, saved_record.extracted)
         assert replayed == saved_record.a, case.id
 
 

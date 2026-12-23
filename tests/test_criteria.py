@@ -10,8 +10,8 @@ from tests.helpers import POLICIES, verified
 MET, NOT_MET, MISSING = Outcome.MET, Outcome.NOT_MET, Outcome.MISSING
 
 
-def check(cpt: str, criterion_id: str, facts: dict[str, VerifiedFact]) -> CriterionResult:
-    return next(r for r in check_criteria(POLICIES[cpt], facts) if r.criterion_id == criterion_id)
+def check(policy_id: str, criterion_id: str, facts: dict[str, VerifiedFact]) -> CriterionResult:
+    return next(r for r in check_criteria(POLICIES[policy_id], facts) if r.criterion_id == criterion_id)
 
 
 Rule = tuple[str, str, str, str, list[tuple[FactValue, Outcome]]]
@@ -46,24 +46,30 @@ RULES: list[Rule] = [
         [(18, MET), (70, MET), (17, NOT_MET), (71, NOT_MET)],
     ),
 ]
-CASES = [(cpt, rule, field, value, want) for _, cpt, rule, field, cases in RULES for value, want in cases]
+CASES = [
+    (policy_id, rule, field, value, want)
+    for _, policy_id, rule, field, cases in RULES
+    for value, want in cases
+]
 
 
-@pytest.mark.parametrize(("cpt", "criterion", "field", "value", "expected"), CASES)
-def test_each_rule_type(cpt: str, criterion: str, field: str, value: FactValue, expected: Outcome) -> None:
-    assert check(cpt, criterion, {field: verified(value)}).outcome is expected
+@pytest.mark.parametrize(("policy_id", "criterion", "field", "value", "expected"), CASES)
+def test_each_rule_type(
+    policy_id: str, criterion: str, field: str, value: FactValue, expected: Outcome
+) -> None:
+    assert check(policy_id, criterion, {field: verified(value)}).outcome is expected
 
 
 @pytest.mark.parametrize(
-    ("cpt", "criterion", "field"), [(r[1], r[2], r[3]) for r in RULES], ids=[r[0] for r in RULES]
+    ("policy_id", "criterion", "field"), [(r[1], r[2], r[3]) for r in RULES], ids=[r[0] for r in RULES]
 )
 @pytest.mark.parametrize("status", [s for s in FactStatus if s is not FactStatus.VERIFIED])
 def test_unverified_facts_are_always_missing(
-    cpt: str, criterion: str, field: str, status: FactStatus
+    policy_id: str, criterion: str, field: str, status: FactStatus
 ) -> None:
     perfect_value: dict[str, FactValue] = {"diagnosis_code": "M54.16", "neurologic_exam_documented": True}
     fact = VerifiedFact(value=perfect_value.get(field, 12), quote="x", status=status)
-    assert check(cpt, criterion, {field: fact}).outcome is MISSING
+    assert check(policy_id, criterion, {field: fact}).outcome is MISSING
 
 
 def test_no_facts_at_all_means_everything_is_missing() -> None:

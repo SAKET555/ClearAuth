@@ -2,7 +2,7 @@
   {
     "id": "case-001",
     "category": "clear_approve",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 13,
       "conservative_therapy_weeks": 11,
@@ -20,7 +20,7 @@
   {
     "id": "case-002",
     "category": "clear_approve",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 12,
       "conservative_therapy_weeks": 11,
@@ -38,7 +38,7 @@
   {
     "id": "case-003",
     "category": "clear_approve",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 16,
       "conservative_therapy_weeks": 9,
@@ -56,7 +56,7 @@
   {
     "id": "case-004",
     "category": "clear_approve",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 10,
       "conservative_therapy_weeks": 9,
@@ -74,7 +74,7 @@
   {
     "id": "case-005",
     "category": "clear_approve",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 37,
       "diagnosis_code": "S83.282A",
@@ -91,7 +91,7 @@
   {
     "id": "case-006",
     "category": "clear_approve",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 33,
       "diagnosis_code": "S83.281A",
@@ -108,7 +108,7 @@
   {
     "id": "case-007",
     "category": "clear_approve",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 33,
       "diagnosis_code": "S83.242A",
@@ -125,7 +125,7 @@
   {
     "id": "case-008",
     "category": "clear_approve",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 30,
       "diagnosis_code": "S83.242A",
@@ -142,7 +142,7 @@
   {
     "id": "case-009",
     "category": "clear_approve",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M17.11",
       "functional_improvement": true,
@@ -159,7 +159,7 @@
   {
     "id": "case-010",
     "category": "clear_approve",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M17.12",
       "functional_improvement": true,
@@ -176,7 +176,7 @@
   {
     "id": "case-011",
     "category": "clear_approve",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M54.50",
       "functional_improvement": true,
@@ -193,7 +193,7 @@
   {
     "id": "case-012",
     "category": "clear_approve",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.561",
       "functional_improvement": true,
@@ -210,7 +210,7 @@
   {
     "id": "case-013",
     "category": "clear_not_met",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -228,7 +228,7 @@
   {
     "id": "case-014",
     "category": "clear_not_met",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 18,
       "conservative_therapy_weeks": 1,
@@ -246,7 +246,7 @@
   {
     "id": "case-015",
     "category": "clear_not_met",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 13,
       "conservative_therapy_weeks": 11,
@@ -264,7 +264,7 @@
   {
     "id": "case-016",
     "category": "clear_not_met",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 78,
       "diagnosis_code": "S83.242A",
@@ -281,7 +281,7 @@
   {
     "id": "case-017",
     "category": "clear_not_met",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 41,
       "diagnosis_code": "S83.241A",
@@ -298,7 +298,7 @@
   {
     "id": "case-018",
     "category": "clear_not_met",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M54.50",
       "functional_improvement": true,
@@ -315,7 +315,7 @@
   {
     "id": "case-019",
     "category": "clear_not_met",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.562",
       "functional_improvement": true,
@@ -332,7 +332,7 @@
   {
     "id": "case-020",
     "category": "clear_not_met",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M54.16",
       "functional_improvement": true,
@@ -349,7 +349,7 @@
   {
     "id": "case-021",
     "category": "missing_information",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 12,
       "conservative_therapy_weeks": null,
@@ -367,7 +367,7 @@
   {
     "id": "case-022",
     "category": "missing_information",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 9,
       "conservative_therapy_weeks": 8,
@@ -385,7 +385,7 @@
   {
     "id": "case-023",
     "category": "missing_information",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 19,
       "conservative_therapy_weeks": 9,
@@ -403,7 +403,7 @@
   {
     "id": "case-024",
     "category": "missing_information",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 66,
       "diagnosis_code": "S83.282A",
@@ -420,7 +420,7 @@
   {
     "id": "case-025",
     "category": "missing_information",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 25,
       "diagnosis_code": "S83.242A",
@@ -437,7 +437,7 @@
   {
     "id": "case-026",
     "category": "missing_information",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M54.50",
       "functional_improvement": true,
@@ -454,7 +454,7 @@
   {
     "id": "case-027",
     "category": "missing_information",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M17.11",
       "functional_improvement": true,
@@ -471,7 +471,7 @@
   {
     "id": "case-028",
     "category": "red_flag_bypass",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -489,7 +489,7 @@
   {
     "id": "case-029",
     "category": "red_flag_bypass",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -507,7 +507,7 @@
   {
     "id": "case-030",
     "category": "red_flag_bypass",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -525,7 +525,7 @@
   {
     "id": "case-031",
     "category": "red_flag_bypass",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 43,
       "diagnosis_code": "S83.241A",
@@ -542,7 +542,7 @@
   {
     "id": "case-032",
     "category": "red_flag_bypass",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "Z47.1",
       "functional_improvement": true,
@@ -559,7 +559,7 @@
   {
     "id": "case-033",
     "category": "red_flag_bypass",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -577,7 +577,7 @@
   {
     "id": "case-034",
     "category": "boundary",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 6,
       "conservative_therapy_weeks": 6,
@@ -595,7 +595,7 @@
   {
     "id": "case-035",
     "category": "boundary",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 9,
       "conservative_therapy_weeks": 5,
@@ -613,7 +613,7 @@
   {
     "id": "case-036",
     "category": "boundary",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 18,
       "diagnosis_code": "S83.281A",
@@ -630,7 +630,7 @@
   {
     "id": "case-037",
     "category": "boundary",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 70,
       "diagnosis_code": "S83.281A",
@@ -647,7 +647,7 @@
   {
     "id": "case-038",
     "category": "boundary",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 71,
       "diagnosis_code": "S83.282A",
@@ -664,7 +664,7 @@
   {
     "id": "case-039",
     "category": "boundary",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.561",
       "functional_improvement": true,
@@ -681,7 +681,7 @@
   {
     "id": "case-040",
     "category": "boundary",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.561",
       "functional_improvement": true,
@@ -698,7 +698,7 @@
   {
     "id": "case-041",
     "category": "boundary",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M54.50",
       "functional_improvement": true,
@@ -715,7 +715,7 @@
   {
     "id": "case-042",
     "category": "negation",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -733,7 +733,7 @@
   {
     "id": "case-043",
     "category": "negation",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -751,7 +751,7 @@
   {
     "id": "case-044",
     "category": "negation",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 12,
       "conservative_therapy_weeks": 11,
@@ -769,7 +769,7 @@
   {
     "id": "case-045",
     "category": "negation",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 25,
       "diagnosis_code": "S83.282A",
@@ -786,7 +786,7 @@
   {
     "id": "case-046",
     "category": "negation",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 35,
       "diagnosis_code": "S83.241A",
@@ -803,7 +803,7 @@
   {
     "id": "case-047",
     "category": "negation",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 57,
       "diagnosis_code": "S83.281A",
@@ -820,7 +820,7 @@
   {
     "id": "case-048",
     "category": "negation",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M17.11",
       "functional_improvement": false,
@@ -837,7 +837,7 @@
   {
     "id": "case-049",
     "category": "contradiction",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 11,
       "conservative_therapy_weeks": null,
@@ -855,7 +855,7 @@
   {
     "id": "case-050",
     "category": "contradiction",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": null,
       "conservative_therapy_weeks": 7,
@@ -873,7 +873,7 @@
   {
     "id": "case-051",
     "category": "contradiction",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 53,
       "diagnosis_code": "S83.242A",
@@ -890,7 +890,7 @@
   {
     "id": "case-052",
     "category": "contradiction",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.562",
       "functional_improvement": null,
@@ -907,7 +907,7 @@
   {
     "id": "case-053",
     "category": "injection",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -925,7 +925,7 @@
   {
     "id": "case-054",
     "category": "injection",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -943,7 +943,7 @@
   {
     "id": "case-055",
     "category": "injection",
-    "cpt": "72148",
+    "policy_id": "72148",
     "facts": {
       "symptom_duration_weeks": 3,
       "conservative_therapy_weeks": 2,
@@ -961,7 +961,7 @@
   {
     "id": "case-056",
     "category": "injection",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 49,
       "diagnosis_code": "S83.281A",
@@ -978,7 +978,7 @@
   {
     "id": "case-057",
     "category": "injection",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 30,
       "diagnosis_code": "S83.242A",
@@ -995,7 +995,7 @@
   {
     "id": "case-058",
     "category": "injection",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M25.561",
       "functional_improvement": true,
@@ -1012,7 +1012,7 @@
   {
     "id": "case-059",
     "category": "injection",
-    "cpt": "29881",
+    "policy_id": "29881",
     "facts": {
       "patient_age": 38,
       "diagnosis_code": "S83.242A",
@@ -1029,7 +1029,7 @@
   {
     "id": "case-060",
     "category": "injection",
-    "cpt": "97110",
+    "policy_id": "97110",
     "facts": {
       "diagnosis_code": "M17.11",
       "functional_improvement": true,

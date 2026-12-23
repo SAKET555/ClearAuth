@@ -20,7 +20,7 @@ CLEAR = CASES["case-004"]
 
 
 def decide(chat: BaseChatModel, time_limit_seconds: float = 90) -> Decision:
-    return run_case(CLEAR.cpt, CLEAR.note, POLICIES, chat, time_limit_seconds).result.decision
+    return run_case(CLEAR.policy_id, CLEAR.note, POLICIES, chat, time_limit_seconds).result.decision
 
 
 def test_clear_case_is_approved() -> None:
@@ -29,7 +29,7 @@ def test_clear_case_is_approved() -> None:
 
 def test_incomplete_case_gets_a_letter() -> None:
     case = CASES["case-021"]
-    result = run_case(case.cpt, case.note, POLICIES, MockChatModel()).result
+    result = run_case(case.policy_id, case.note, POLICIES, MockChatModel()).result
     assert result.decision is Decision.PEND
     assert result.letter and "conservative therapy" in result.letter
 
@@ -51,15 +51,13 @@ def test_time_limit_means_pend() -> None:
 
 def test_unknown_provider_means_pend(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CLEARAUTH_LLM", "no-such-provider")
-    assert run_case(CLEAR.cpt, CLEAR.note, POLICIES).result.decision is Decision.PEND
+    assert run_case(CLEAR.policy_id, CLEAR.note, POLICIES).result.decision is Decision.PEND
 
 
 def test_mock_provider_is_chosen_by_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CLEARAUTH_LLM", "mock")
-    assert run_case(CLEAR.cpt, CLEAR.note, POLICIES).result.decision is Decision.APPROVE
+    assert run_case(CLEAR.policy_id, CLEAR.note, POLICIES).result.decision is Decision.APPROVE
 
 
 def test_each_argument_gets_its_own_tags() -> None:
-    assert format_request({"fields": "a", "clinical_note": "b"}) == (
-        "<fields>\na\n</fields>\n\n<clinical_note>\nb\n</clinical_note>"
-    )
+    assert format_request({"fields": "a", "note": "b"}) == ("<fields>\na\n</fields>\n\n<note>\nb\n</note>")

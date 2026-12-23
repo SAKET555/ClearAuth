@@ -24,15 +24,15 @@ POLICIES = load_policies(POLICY_DIR)
 def evaluate(case: Case, ask: AskLlm) -> Record:
     """Run the three systems on one case. B reuses A's LLM answers, so the LLM's luck is the same for both."""
     started = time.perf_counter()
-    run = run_case(case.cpt, case.note, POLICIES, time_limit_seconds=180)
+    run = run_case(case.policy_id, case.note, POLICIES, time_limit_seconds=180)
     a_seconds = time.perf_counter() - started
-    policy_text = (POLICY_DIR / f"{case.cpt}.md").read_text(encoding="utf-8")
+    policy_text = POLICIES[case.policy_id].text
     started = time.perf_counter()
     c, reply, tokens_in, tokens_out = decide_with_llm(policy_text, case.note, ask)
     return Record(
         case_id=case.id,
         a=run.result.decision.value,
-        b=decide_without_verification(POLICIES[case.cpt].policy, run.result.extracted, run.result.scan),
+        b=decide_without_verification(POLICIES[case.policy_id].policy, run.result.extracted, run.result.scan),
         c=c,
         a_failed=not run.result.criteria,
         a_reasons=list(run.result.reasons),

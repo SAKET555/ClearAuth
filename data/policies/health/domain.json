@@ -1,0 +1,6 @@
+{
+  "name": "Health: prior authorization",
+  "organisation": "ClearAuth Demo Health Plan",
+  "document": "clinical note",
+  "recipient": "Doctor"
+}

@@ -5,7 +5,9 @@ from core.models import CriterionResult, ExtractedFact, FactStatus, FactValue, O
 from core.policies import load_policies
 from core.policy_schema import Policy
 
-POLICIES: dict[str, Policy] = {cpt: loaded.policy for cpt, loaded in load_policies(POLICY_DIR).items()}
+POLICIES: dict[str, Policy] = {
+    policy_id: loaded.policy for policy_id, loaded in load_policies(POLICY_DIR).items()
+}
 
 
 def claim(value: FactValue, quote: str | None, conflicting_quote: str | None = None) -> ExtractedFact:

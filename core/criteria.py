@@ -1,7 +1,7 @@
 """Check verified facts against a policy, one criterion at a time.
 
 Three outcomes, not two: "the note shows 3 weeks" (not met) and "the note does not say" (missing) need
-different follow-up from the doctor.
+different follow-up from the person who asked.
 """
 
 from core.models import CriterionResult, FactStatus, FactValue, Outcome, VerifiedFact

@@ -1,0 +1,80 @@
+{
+  "id": "production-db-read",
+  "version": "1.0",
+  "title": "Temporary read-only access to a production database",
+  "fields": {
+    "system_name": {
+      "type": "string",
+      "description": "The name of the database the person needs, exactly as written. Use null if more than one is requested."
+    },
+    "read_only": {
+      "type": "boolean",
+      "description": "True if the request is for read-only access. False if it asks to write, change, delete or administer."
+    },
+    "access_days": {
+      "type": "number",
+      "description": "How long the access is needed, in days.",
+      "unit": "days"
+    },
+    "manager_approved": {
+      "type": "boolean",
+      "description": "True if the request says that the person's manager has already approved it. False if approval was refused or is still pending.",
+      "must_be_completed": true
+    },
+    "security_training_completed": {
+      "type": "boolean",
+      "description": "True if the person has already completed the data security training. False if the request says they have not.",
+      "must_be_completed": true
+    },
+    "ticket_documented": {
+      "type": "boolean",
+      "description": "True if the request names the support or change ticket that needs this access."
+    }
+  },
+  "criteria": [
+    {
+      "id": "eligible_system",
+      "type": "any_of",
+      "description": "The database is on the self-service list",
+      "field": "system_name",
+      "allowed": ["orders-db", "inventory-db", "reporting-db"],
+      "section": "2.1"
+    },
+    {
+      "id": "read_only",
+      "type": "fact_true",
+      "description": "The access is read-only",
+      "field": "read_only",
+      "section": "2.2"
+    },
+    {
+      "id": "time_limit",
+      "type": "max_count",
+      "description": "The access lasts at most 30 days",
+      "field": "access_days",
+      "max_count": 30,
+      "section": "2.3"
+    },
+    {
+      "id": "manager_approval",
+      "type": "fact_true",
+      "description": "The person's manager has approved the request",
+      "field": "manager_approved",
+      "section": "2.4"
+    },
+    {
+      "id": "security_training",
+      "type": "fact_true",
+      "description": "The data security training is completed",
+      "field": "security_training_completed",
+      "section": "2.5"
+    },
+    {
+      "id": "ticket",
+      "type": "fact_true",
+      "description": "A support or change ticket is named",
+      "field": "ticket_documented",
+      "section": "2.6"
+    }
+  ]
+}

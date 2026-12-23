@@ -51,7 +51,7 @@ export function QueuePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Status</TableHead>
-                <TableHead>Procedure</TableHead>
+                <TableHead>Request</TableHead>
                 <TableHead>Received</TableHead>
                 <TableHead>Case</TableHead>
               </TableRow>
@@ -64,7 +64,7 @@ export function QueuePage() {
                     {item.flagged && <Badge variant="destructive">Possible injection</Badge>}
                   </TableCell>
                   <TableCell className="whitespace-normal">
-                    {item.cpt}: {item.title}
+                    {item.policy_id}: {item.title}
                   </TableCell>
                   <TableCell>{new Date(item.created_at).toLocaleString()}</TableCell>
                   <TableCell>

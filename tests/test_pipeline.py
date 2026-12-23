@@ -33,9 +33,11 @@ class FakeAgents:
         return reply
 
 
-def run(agents: FakeAgents, note: str = GOOD_NOTE, cpt: str = "72148") -> PipelineResult:
+def run(agents: FakeAgents, note: str = GOOD_NOTE, policy_id: str = "72148") -> PipelineResult:
     return asyncio.run(
-        run_pipeline(run_id="r1", cpt=cpt, note=note, policies=LOADED, call_agent=agents, model="fake")
+        run_pipeline(
+            run_id="r1", policy_id=policy_id, note=note, policies=LOADED, call_agent=agents, model="fake"
+        )
     )
 
 
@@ -95,9 +97,9 @@ def test_error_message_does_not_leak_the_note() -> None:
 
 def test_unknown_procedure_means_pend_without_calling_an_llm() -> None:
     agents = FakeAgents()
-    result = run(agents, cpt="99999")
+    result = run(agents, policy_id="99999")
     assert result.decision is Decision.PEND
-    assert "no policy for procedure 99999" in result.reasons[0]
+    assert "no policy with id 99999" in result.reasons[0]
     assert agents.calls == []
 
 

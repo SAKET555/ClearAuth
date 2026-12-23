@@ -32,8 +32,8 @@ def create_app(
         # An exception here stops the server before it accepts a single request (fail-closed).
         policies = load_policies(policy_dir)
 
-        def run_with_llm(cpt: str, note: str) -> PipelineResult:
-            return run_case(cpt, note, policies).result
+        def run_with_llm(policy_id: str, note: str) -> PipelineResult:
+            return run_case(policy_id, note, policies).result
 
         app.state.policies = policies
         app.state.store = Store(database_url or os.environ.get("DATABASE_URL", "sqlite:///clearauth.db"))

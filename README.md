@@ -1,78 +1,94 @@
 # ClearAuth
 
-A governed prior-authorization assistant: two LLM agents read and write, and plain Python makes every decision.
+A decision engine for requests that must follow written rules. **The LLM reads and writes; code decides.**
 
-**The LLM reads and writes; code decides.** LLM agents extract facts from a clinical note, with exact quotes. Plain,
-tested Python checks those quotes against the payer's policy. Clear-cut cases are approved automatically and everything
-else goes to a human. The system never denies a request on its own.
+Many companies have people who compare a written request with a policy: an insurer approving a scan, an IT team granting
+database access. An LLM reads such text well, but it can invent facts, be manipulated, and answer differently each time.
+So ClearAuth lets the LLM find the facts, makes it prove each one with an exact quote, and leaves the decision to plain,
+tested Python.
 
-> **Synthetic data only.** The health plan and its policies are fictional. Never use real patient data.
+> **Synthetic data only.** The organisations and policies are fictional. Never use real personal data.
 
-![A case that needs review: the evidence is highlighted in the note, beside the policy check](docs/images/case.png)
+![An IT access request that needs review: verified evidence is highlighted beside the policy check](docs/images/case.png)
 
-*Screenshot taken with the built-in pretend LLM and a synthetic note.*
+*Screenshot taken with the built-in pretend LLM and a synthetic request.*
 
 ## How it works
 
-1. A scanner looks for text in the note that tries to give the system orders.
+1. A **scanner** looks for text that tries to give the system orders.
 2. The **intake agent** (LLM) extracts facts, each with an exact quote.
-3. Code checks that every quote is really in the note. A fact without a real quote counts as missing.
-4. Code compares the facts with the policy. The case is approved only if every rule is met and nothing went wrong.
-5. Everything else goes to a person, with a draft letter from the **letter agent** (LLM), which never sees the note.
+3. The **verifier** checks that every quote is really in the request. No real quote, no fact.
+4. The **rules** compare the facts with the policy.
+5. The **gate** approves only if every rule is met and nothing went wrong. Everything else goes to a person, with a draft
+   letter from the **letter agent** (LLM), which never sees the request.
 
-Every step is written to an audit log in which each entry contains the hash of the one before it, so later changes are
-visible. More in [Architecture](docs/ARCHITECTURE.md).
+Three promises are built into the code:
 
-## Evaluation
+- **It never denies.** The machine can say "approve" or "ask a person". It has no word for "deny".
+- **It fails closed.** A timeout, a bad answer or a crash sends the case to a person.
+- **It leaves a trail.** Every step goes into an audit log where each entry contains the hash of the one before it.
 
-`eval/` runs three systems on the same 60 synthetic cases: ClearAuth, ClearAuth without the quote checks, and an LLM that
-decides alone. It counts wrong approvals, attacks approved and right approvals.
+## One engine, many domains
 
-The current version has not been measured yet, so no scores are quoted here. Reports from an earlier version, which
-reached the LLM through an agent framework, are kept in [eval/results](eval/results).
+A domain is a folder of files, not code:
+
+```
+data/policies/it-access/
+  domain.json              the words this field uses, such as "access request"
+  production-db-read.md    the policy for people
+  production-db-read.json  the same policy for the machine
+```
+
+Two domains are included: **health** (prior authorization, 3 policies) and **IT** (production database access, 1 policy).
+The server refuses to start if the two versions of a policy disagree about a limit. A new kind of rule needs a few lines
+of Python; a new policy that uses the existing kinds needs none.
+
+## What if a rule were different?
+
+![Changing a 30-day limit to 14 days shows which past approvals would change](docs/images/what-if.png)
+
+Before changing a limit, try it on past cases. ClearAuth shows which decisions would change, and warns if the new limit
+would approve something a person denied. This needs no LLM: the facts were verified when each case arrived, so the same
+rules can simply run again. It is instant, repeatable and changes nothing that is stored.
 
 ## Known limits
 
-- **Wrong approvals are possible.** The earlier version missed its target of zero, mostly on notes that contradict
-  themselves. A second LLM agent was tried against this, but it stopped more right approvals than wrong ones, so it was
-  removed.
-- **False facts can get through.** An attack that states false facts, instead of giving orders, was sometimes approved in
-  the earlier version. The system checks what a note says, not whether it is true.
-- The notes are short, synthetic and mostly written by one small model. No independent person has checked the labels.
+- **It checks what a request says, not whether it is true.** "My manager approved this" is a claim. A real installation
+  should confirm it with another system.
+- **Wrong approvals are possible**, mostly when a request contradicts itself.
+- The checks for negation and "not done yet" are English word lists. They catch common wording, not all wording.
+- The IT domain is tested with a pretend LLM, but its accuracy with a real one has not been measured.
 - The audit log shows tampering but cannot prevent it.
 - One shared access token, no user accounts. Not deployed.
-- This is a demonstration, not a medical product.
 
-## Run the tests
+## Evaluation
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). No API key needed.
+`eval/` compares three systems on 60 synthetic health cases: ClearAuth, ClearAuth without the quote checks, and an LLM that
+decides alone. The current version has not been measured yet, so no scores are quoted here. Reports from an earlier version
+are kept in [eval/results](eval/results).
+
+## Run it
+
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and, for the dashboard, [Node.js](https://nodejs.org/).
 
 ```
 uv sync
 uv run pytest
 ```
 
-## Run the dashboard
-
-Requires [Node.js](https://nodejs.org/) to build the pages once. Copy `.env.example` to `.env` and choose an LLM: Gemini,
-a local Ollama model, or the built-in pretend LLM (no key).
+The tests need no API key. For the dashboard, copy `.env.example` to `.env` and choose an LLM: Gemini, a local Ollama
+model, or the built-in pretend one (no key).
 
 ```
 cd frontend && npm ci && npm run build && cd ..
+uv run --env-file .env python -m scripts.load_demo
 uv run --env-file .env uvicorn backend.app:app
 ```
 
-Open http://localhost:8000 and load one of the example notes.
+`load_demo` is optional. It adds synthetic past cases, so the what-if page has something to show. Then open
+http://localhost:8000.
 
-## Run one case
-
-Process one synthetic case and print every step:
-
-```
-uv run --env-file .env python -m scripts.run_case case-021
-```
-
-## Documentation
+## More
 
 - [Architecture and design decisions](docs/ARCHITECTURE.md)
 

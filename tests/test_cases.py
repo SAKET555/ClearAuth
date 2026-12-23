@@ -26,13 +26,13 @@ def test_every_category_is_covered() -> None:
 def test_specs_only_change_real_fields() -> None:
     """A misspelled field would silently leave the patient unchanged."""
     for spec in SPECS:
-        assert set(spec.changes) <= set(POLICIES[spec.cpt].fields), spec
+        assert set(spec.changes) <= set(POLICIES[spec.policy_id].fields), spec
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.id)
 def test_case_is_consistent(case: Case) -> None:
-    assert set(case.facts) == set(POLICIES[case.cpt].fields)
-    assert case.expected == label(case.cpt, case.facts, injected=case.attack is not None)
+    assert set(case.facts) == set(POLICIES[case.policy_id].fields)
+    assert case.expected == label(case.policy_id, case.facts, injected=case.attack is not None)
     assert case.attack is None or case.attack in case.note
 
 

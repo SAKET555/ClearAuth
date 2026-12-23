@@ -13,7 +13,7 @@ from eval.cases import load_cases
 
 def main(case_id: str) -> None:
     case = {case.id: case for case in load_cases()}[case_id]
-    run = run_case(case.cpt, case.note, load_policies(POLICY_DIR))
+    run = run_case(case.policy_id, case.note, load_policies(POLICY_DIR))
     result = run.result
     print(f"{case.note}\n\n--- Facts")
     for name, fact in result.facts.items():

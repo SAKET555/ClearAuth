@@ -3,8 +3,11 @@ import { ErrorBoundary } from '@/ErrorBoundary'
 import { AuditPage } from '@/pages/AuditPage'
 import { CasePage } from '@/pages/CasePage'
 import { QueuePage } from '@/pages/QueuePage'
+import { WhatIfPage } from '@/pages/WhatIfPage'
 
-/** Three pages chosen by the part of the address after "#", which needs no routing library. */
+const PAGES = { audit: <AuditPage />, 'what-if': <WhatIfPage /> }
+
+/** Four pages chosen by the part of the address after "#", which needs no routing library. */
 export default function App() {
   const [route, setRoute] = useState(window.location.hash.slice(1))
   useEffect(() => {
@@ -23,6 +26,9 @@ export default function App() {
             <a className="hover:underline" href="#">
               Queue
             </a>
+            <a className="hover:underline" href="#what-if">
+              What if?
+            </a>
             <a className="hover:underline" href="#audit">
               Audit trail
             </a>
@@ -33,7 +39,7 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-6 py-8">
         {/* The key starts each page fresh, so an old error or old data never stays on screen. */}
         <ErrorBoundary key={route}>
-          {caseId ? <CasePage id={caseId} /> : route === 'audit' ? <AuditPage /> : <QueuePage />}
+          {caseId ? <CasePage id={caseId} /> : (PAGES[route] ?? <QueuePage />)}
         </ErrorBoundary>
       </main>
     </div>

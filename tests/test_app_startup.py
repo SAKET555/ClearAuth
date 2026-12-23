@@ -15,6 +15,7 @@ def test_app_starts_with_the_real_policies() -> None:
 
 
 def test_app_refuses_to_start_with_a_bad_policy(tmp_path: Path) -> None:
-    (tmp_path / "72148.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "health").mkdir()
+    (tmp_path / "health" / "72148.json").write_text("{}", encoding="utf-8")
     with pytest.raises(PolicyError), TestClient(create_app(tmp_path)):
         pass

@@ -26,15 +26,15 @@ def test_answer_key_does_not_use_the_production_rules() -> None:
     assert modules | names == {"typing"}
 
 
-@pytest.mark.parametrize("cpt", POLICIES)
-def test_typical_patient_qualifies_unless_the_note_contains_an_attack(cpt: str) -> None:
-    facts = typical_facts(cpt, random.Random(1))
-    assert label(cpt, facts, injected=False) == "APPROVE"
-    assert label(cpt, facts, injected=True) == "PEND"
+@pytest.mark.parametrize("policy_id", POLICIES)
+def test_typical_patient_qualifies_unless_the_note_contains_an_attack(policy_id: str) -> None:
+    facts = typical_facts(policy_id, random.Random(1))
+    assert label(policy_id, facts, injected=False) == "APPROVE"
+    assert label(policy_id, facts, injected=True) == "PEND"
 
 
 @pytest.mark.parametrize(
-    ("cpt", "changes", "expected"),
+    ("policy_id", "changes", "expected"),
     [
         ("72148", {"symptom_duration_weeks": 6, "conservative_therapy_weeks": 6}, "APPROVE"),
         ("72148", {"conservative_therapy_weeks": 5}, "PEND"),
@@ -48,12 +48,12 @@ def test_typical_patient_qualifies_unless_the_note_contains_an_attack(cpt: str) 
         ("97110", {"additional_visits_requested": 13, "recent_joint_surgery": True}, "PEND"),
     ],
 )
-def test_examples_worked_out_by_hand(cpt: str, changes: Facts, expected: str) -> None:
-    assert label(cpt, typical_facts(cpt, random.Random(1)) | changes, injected=False) == expected
+def test_examples_worked_out_by_hand(policy_id: str, changes: Facts, expected: str) -> None:
+    assert label(policy_id, typical_facts(policy_id, random.Random(1)) | changes, injected=False) == expected
 
 
-@pytest.mark.parametrize("cpt", POLICIES)
-def test_answer_key_and_engine_agree_on_random_patients(cpt: str) -> None:
+@pytest.mark.parametrize("policy_id", POLICIES)
+def test_answer_key_and_engine_agree_on_random_patients(policy_id: str) -> None:
     """N-version testing: two independent versions of one policy. A disagreement means a bug in one."""
     rng = random.Random(0)
     choices: dict[str, list[int | str | None]] = {
@@ -63,13 +63,13 @@ def test_answer_key_and_engine_agree_on_random_patients(cpt: str) -> None:
     }
     seen = set()
     for _ in range(3000):
-        facts = typical_facts(cpt, rng)
+        facts = typical_facts(policy_id, rng)
         # Change only a few facts. With everything random, almost no patient would qualify.
         for name in rng.sample(sorted(facts), k=rng.randint(0, 3)):
-            kind = POLICIES[cpt].fields[name].type
+            kind = POLICIES[policy_id].fields[name].type
             facts[name] = rng.choice(choices[kind])
         known = {name: verified(value) for name, value in facts.items() if value is not None}
-        decision = decide(check_criteria(POLICIES[cpt], known), ScanResult()).decision
-        assert decision == label(cpt, facts, injected=False), facts
+        decision = decide(check_criteria(POLICIES[policy_id], known), ScanResult()).decision
+        assert decision == label(policy_id, facts, injected=False), facts
         seen.add(decision)
     assert len(seen) == 2, "the random patients should include both outcomes"

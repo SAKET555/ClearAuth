@@ -45,7 +45,7 @@ class CaseRow(Base):
     __tablename__ = "cases"
 
     id: Mapped[str] = mapped_column(primary_key=True)
-    cpt: Mapped[str]
+    policy_id: Mapped[str]
     note: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(index=True)
     created_at: Mapped[str]
@@ -86,18 +86,20 @@ class Store:
         for case_id in stuck:
             self.finish(case_id, failed_result(case_id, "processing was interrupted"))
 
-    def create(self, cpt: str, note: str) -> str:
+    def create(self, policy_id: str, note: str) -> str:
         """Save the case before any LLM runs, so that a crash can never make it disappear."""
         case_id = uuid.uuid4().hex[:12]
         received = AuditEvent(
             event_type=EventType.CASE_RECEIVED,
             actor="api",
             # A fingerprint proves later which note was judged, without copying it into the log.
-            payload={"cpt": cpt, "note_sha256": hashlib.sha256(note.encode()).hexdigest()},
+            payload={"policy_id": policy_id, "note_sha256": hashlib.sha256(note.encode()).hexdigest()},
         )
 
         def change(session: Session) -> None:
-            row = CaseRow(id=case_id, cpt=cpt, note=note, status=Status.PROCESSING, created_at=_now())
+            row = CaseRow(
+                id=case_id, policy_id=policy_id, note=note, status=Status.PROCESSING, created_at=_now()
+            )
             session.add(row)
             _append(session, case_id, [received])
 

@@ -23,7 +23,11 @@ _NUMBER_WORDS = {word: float(number) for number, word in enumerate(_WORDS)}
 _ANY_NUMBER = rf"(?:\d+(?:\.\d+)?|{'|'.join(sorted(_WORDS, key=len, reverse=True))})"
 # The surrounding rules skip parts of dates (06/12), scores (7/10) and longer numbers (1,200).
 _NUMBER = re.compile(rf"(?<![\w.,/]){_ANY_NUMBER}(?!\w|[.,/]\d)")
-_WEEKS = re.compile(r"[\s-]*(?:\w+ )?(?:weeks?|wks?)\b")
+_UNITS = {
+    "weeks": re.compile(r"[\s-]*(?:\w+ )?(?:weeks?|wks?)\b"),
+    # No word in between: "30 business days" is longer than 30 days.
+    "days": re.compile(r"[\s-]*days?\b"),
+}
 
 # "4-6 weeks", "2 of 6 weeks", "more than 30 visits": the true number is not the one written.
 _INEXACT_BEFORE = re.compile(
@@ -42,6 +46,15 @@ _COMPLETED = re.compile(
 )
 _NOT_COMPLETED = re.compile(
     r"\b(?:will|should|must|to be|if|until|once|yet|incomplete)\b|\bnot (?:\w+ )?(?:completed|done)\b"
+)
+
+# The same idea for yes/no facts, such as "the manager has approved this".
+_HAPPENED = re.compile(
+    r"\b(?:completed|finished|passed|done|received|obtained|approved|signed off|granted)\b"
+)
+_STILL_OPEN = re.compile(
+    r"\b(?:pending|awaiting|waiting|requested|scheduled|planned|expected|expects?|soon|tomorrow|next|when"
+    r"|before|being|partly|partially|almost|expired)\b"
 )
 
 _NEGATED_FACT = re.compile(
@@ -73,9 +86,14 @@ def supports(value: FactValue, spec: FieldSpec, sentence: tuple[str, str, str]) 
 
 def _supports_boolean(value: bool, spec: FieldSpec, sentence: tuple[str, str, str]) -> bool:
     # A wrong "false" can only send the case to a human, so it needs no further check.
-    if not value or not spec.check_negation:
+    if not value:
         return True
-    return _NEGATED_FACT.search(_HARMLESS.sub(" ", " ".join(sentence))) is None
+    text = _HARMLESS.sub(" ", " ".join(sentence))
+    if spec.must_be_completed and (
+        not _HAPPENED.search(text) or _NOT_COMPLETED.search(text) or _STILL_OPEN.search(text)
+    ):
+        return False
+    return not spec.check_negation or _NEGATED_FACT.search(text) is None
 
 
 def _supports_number(value: float, spec: FieldSpec, sentence: tuple[str, str, str]) -> bool:
@@ -84,10 +102,10 @@ def _supports_number(value: float, spec: FieldSpec, sentence: tuple[str, str, st
         full_sentence = " ".join(sentence)
         if not _COMPLETED.search(full_sentence) or _NOT_COMPLETED.search(full_sentence):
             return False
-    in_weeks = spec.unit == "weeks"
-    candidates = [m for m in _NUMBER.finditer(quote) if not in_weeks or _WEEKS.match(quote, m.end())]
+    unit = _UNITS[spec.unit] if spec.unit else None
+    candidates = [m for m in _NUMBER.finditer(quote) if unit is None or unit.match(quote, m.end())]
     # "3 weeks done of the 6 weeks advised": with two different durations, code cannot tell which is meant.
-    if in_weeks and len({_to_number(m.group()) for m in candidates}) > 1:
+    if unit and len({_to_number(m.group()) for m in candidates}) > 1:
         return False
     matching = [m for m in candidates if _to_number(m.group()) == value]
     if not matching:

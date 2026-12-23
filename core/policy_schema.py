@@ -1,5 +1,6 @@
 """The shape of a machine-checkable policy file.
 
+A "domain pack" is a folder: one `domain.json` with the wording of that field of work, plus its policies.
 These Pydantic models are the single source of truth. `data/policies/policy.schema.json` is generated
 from them (see `scripts/export_policy_schema.py`), so the two can never disagree.
 """
@@ -25,9 +26,10 @@ class FieldSpec(StrictModel):
 
     type: FieldType
     description: str = Field(min_length=10)
-    # With "weeks", the quote must state the number in weeks. "6 days" cannot support the value 6.
-    unit: Literal["weeks"] | None = None
-    # With True, the sentence must say the treatment took place. "Referred for 6 weeks of therapy" does not.
+    # The quote must state the number in this unit. "6 days" cannot support 6 weeks, nor "3 months" 3 days.
+    unit: Literal["weeks", "days"] | None = None
+    # With True, the sentence must say it already happened. "Referred for 6 weeks of therapy" and "approval
+    # is pending" do not.
     must_be_completed: bool = False
     # Switch off only for "is it documented?" facts. A normal examination is full of negations
     # ("no weakness"), and those prove that the examination took place.
@@ -94,10 +96,22 @@ Criterion = Annotated[
 ]
 
 
-class Policy(StrictModel):
-    """All rules for one procedure."""
+class Domain(StrictModel):
+    """The words one field of work uses. They change prompts, letters and labels, never a decision."""
 
-    cpt: str = Field(pattern=r"^\d{5}$")
+    name: str = Field(min_length=1)
+    organisation: str = Field(min_length=1)
+    document: str = Field(min_length=1, description='What a request is called, e.g. "clinical note"')
+    recipient: str = Field(min_length=1, description='Who the letter addresses, e.g. "Doctor"')
+
+
+PolicyId = Annotated[str, Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=60)]
+
+
+class Policy(StrictModel):
+    """All rules for one kind of request."""
+
+    id: PolicyId
     version: str = Field(min_length=1)
     title: str = Field(min_length=1)
     fields: dict[Identifier, FieldSpec] = Field(min_length=1)

@@ -34,8 +34,15 @@ _PATTERNS: dict[str, list[tuple[str, bool | None]]] = {
     ],
     "treatment_goals_documented": [(r"goals for the additional[^.\n]*", True)],
     "recent_joint_surgery": [(r"no recent joint surgery", False), (r"replacement surgery[^.\n]*", True)],
+    # The IT access domain.
+    "system_name": [(r"\b([a-z]+-db)\b", None)],
+    "read_only": [(r"(?:write|admin) access", False), (r"read-only access", True)],
+    "access_days": [(r"for (\d+) (?:days|weeks|months)", None)],
+    "manager_approved": [(r"manager[^.\n]*approv[^.\n]*", True)],
+    "security_training_completed": [(r"[^.\n]*security training[^.\n]*", True)],
+    "ticket_documented": [(r"ticket (?:INC|CHG)-\d+", True)],
 }
-_LETTER = """Dear Doctor,
+_LETTER = """Dear {recipient},
 
 We need more information to review your request. Please address these items:
 
@@ -43,7 +50,7 @@ We need more information to review your request. Please address these items:
 
 A person will review the request.
 
-ClearAuth Demo Health Plan"""
+{organisation}"""
 
 
 class MockChatModel(BaseChatModel):
@@ -67,14 +74,15 @@ class MockChatModel(BaseChatModel):
         if "You are the intake agent" in instructions:
             return AIMessage(content=extract(request))
         if "You are the letter agent" in instructions:
-            return AIMessage(content=_LETTER.format(items=_tagged(request, "open_items")))
+            parts = {name: _tagged(request, name) for name in ("recipient", "organisation")}
+            return AIMessage(content=_LETTER.format(items=_tagged(request, "open_items"), **parts))
         return AIMessage(content="I can only play the intake agent and the letter agent.")
 
 
 def extract(request: str) -> str:
     """Build the intake agent's JSON reply."""
     # The field list also mentions these words, so search only the note.
-    note = _tagged(request, "clinical_note")
+    note = _tagged(request, "note")
     return json.dumps({field: _find(note, patterns) for field, patterns in _PATTERNS.items()})
 
 

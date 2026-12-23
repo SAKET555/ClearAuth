@@ -28,7 +28,7 @@ class CaseRun:
 
 
 def run_case(
-    cpt: str,
+    policy_id: str,
     note: str,
     policies: Mapping[str, LoadedPolicy],
     chat: BaseChatModel | None = None,
@@ -45,7 +45,7 @@ def run_case(
     except Exception as error:
         return CaseRun(failed_result(run_id, f"the LLM could not be set up ({type(error).__name__})"))
     pipeline = run_pipeline(
-        run_id=run_id, cpt=cpt, note=note, policies=policies, call_agent=agents, model=model
+        run_id=run_id, policy_id=policy_id, note=note, policies=policies, call_agent=agents, model=model
     )
     try:
         # Called from a worker thread or a script, never from inside a running event loop.

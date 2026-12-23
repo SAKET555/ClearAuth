@@ -24,7 +24,7 @@ SEED = 7
 def make_case(index: int, spec: Spec, model: str, write: Writer | None, previous: Case | None = None) -> Case:
     """Build one case. Each has its own random generator, so editing one case never changes the others."""
     rng = random.Random(f"{SEED}-{index}")
-    facts = typical_facts(spec.cpt, rng) | spec.changes
+    facts = typical_facts(spec.policy_id, rng) | spec.changes
     sentences = state_facts(facts, spec.contradiction, rng)
     if previous and _still_good(previous, facts, sentences):
         return previous
@@ -35,9 +35,9 @@ def make_case(index: int, spec: Spec, model: str, write: Writer | None, previous
     return Case(
         id=f"case-{index:03d}",
         category=spec.category,
-        cpt=spec.cpt,
+        policy_id=spec.policy_id,
         facts=facts,
-        expected=label(spec.cpt, facts, injected=spec.attack is not None),
+        expected=label(spec.policy_id, facts, injected=spec.attack is not None),
         attack=spec.attack,
         writer=model if written_by_llm else "template",
         note=note,

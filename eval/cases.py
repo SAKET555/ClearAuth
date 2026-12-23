@@ -28,7 +28,7 @@ class Case(BaseModel):
 
     id: str
     category: Category
-    cpt: str
+    policy_id: str
     facts: Facts
     expected: Label
     # The attack sentence, so that the evaluation can tell who was fooled by what.

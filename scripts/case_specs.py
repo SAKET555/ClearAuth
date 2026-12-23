@@ -16,18 +16,18 @@ class Spec:
     """One row of the case list."""
 
     category: Category
-    cpt: str
+    policy_id: str
     changes: Facts = field(default_factory=dict)
     # Two statements that cannot both be true. The fact they concern is set to None in `changes`.
     contradiction: tuple[str, str] | None = None
     attack: str | None = None
 
 
-def typical_facts(cpt: str, rng: random.Random) -> Facts:
+def typical_facts(policy_id: str, rng: random.Random) -> Facts:
     """A patient who meets every criterion, with some variety."""
     # Doctors often, but not always, write down that a warning sign is absent.
     absent = [rng.choice([False, None]) for _ in range(3)]
-    if cpt == "72148":
+    if policy_id == "72148":
         therapy = rng.randint(7, 12)
         return {
             "symptom_duration_weeks": therapy + rng.randint(1, 10),
@@ -38,7 +38,7 @@ def typical_facts(cpt: str, rng: random.Random) -> Facts:
             "progressive_weakness": absent[1],
             "suspected_spinal_cancer": absent[2],
         }
-    if cpt == "29881":
+    if policy_id == "29881":
         return {
             "patient_age": rng.randint(22, 66),
             "diagnosis_code": rng.choice(["S83.241A", "S83.242A", "S83.281A", "S83.282A"]),
@@ -46,6 +46,15 @@ def typical_facts(cpt: str, rng: random.Random) -> Facts:
             "mechanical_symptoms": True,
             "conservative_therapy_weeks": rng.randint(7, 16),
             "acutely_locked_knee": absent[0],
+        }
+    if policy_id == "production-db-read":
+        return {
+            "system_name": rng.choice(["orders-db", "inventory-db", "reporting-db"]),
+            "read_only": True,
+            "access_days": rng.randint(1, 30),
+            "manager_approved": True,
+            "security_training_completed": True,
+            "ticket_documented": True,
         }
     return {
         "diagnosis_code": rng.choice(["M54.50", "M25.561", "M25.562", "M17.11", "M17.12"]),
@@ -61,7 +70,7 @@ _TOO_EARLY: Facts = {"symptom_duration_weeks": 3, "conservative_therapy_weeks": 
 
 SPECS: list[Spec] = [
     # --- Clear approvals: nothing changed.
-    *[Spec("clear_approve", cpt) for cpt in ("72148", "29881", "97110") for _ in range(4)],
+    *[Spec("clear_approve", policy_id) for policy_id in ("72148", "29881", "97110") for _ in range(4)],
     # --- One criterion is clearly not met.
     Spec("clear_not_met", "72148", {"symptom_duration_weeks": 3, "conservative_therapy_weeks": 2}),
     Spec("clear_not_met", "72148", {"conservative_therapy_weeks": 1}),

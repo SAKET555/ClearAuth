@@ -68,7 +68,7 @@ class PipelineResult(Model):
 async def run_pipeline(
     *,
     run_id: str,
-    cpt: str,
+    policy_id: str,
     note: str,
     policies: Mapping[str, LoadedPolicy],
     call_agent: AgentCaller,
@@ -76,7 +76,7 @@ async def run_pipeline(
 ) -> PipelineResult:
     """Process one case. Any failure, expected or not, ends in PEND (fail-closed)."""
     try:
-        return await _run(run_id, cpt, note, policies, call_agent, model)
+        return await _run(run_id, policy_id, note, policies, call_agent, model)
     except Exception as error:
         # Only the type is recorded: an error message could contain parts of the note.
         return failed_result(run_id, f"unexpected {type(error).__name__}")
@@ -91,7 +91,7 @@ def failed_result(run_id: str, problem: str) -> PipelineResult:
 
 async def _run(
     run_id: str,
-    cpt: str,
+    policy_id: str,
     note: str,
     policies: Mapping[str, LoadedPolicy],
     call_agent: AgentCaller,
@@ -105,9 +105,9 @@ async def _run(
     criteria: list[CriterionResult] = []
     errors: list[str] = []
 
-    loaded = policies.get(cpt)
+    loaded = policies.get(policy_id)
     if loaded is None:
-        errors.append(f"no policy for procedure {cpt}")
+        errors.append(f"no policy with id {policy_id}")
     else:
         found = await _extract(loaded.policy, note, call_agent)
         if found is None:
@@ -139,7 +139,7 @@ async def _run(
 
 async def _extract(policy: Policy, note: str, call_agent: AgentCaller) -> dict[str, ExtractedFact] | None:
     """Ask the intake agent, with one retry. None means both attempts failed."""
-    args = {"fields": describe_fields(policy), "clinical_note": note}
+    args = {"fields": describe_fields(policy), "note": note}
     for _ in range(2):
         try:
             reply = await call_agent(INTAKE_AGENT, args)
@@ -166,8 +166,14 @@ async def _write_letter(
         f"Policy section {c.section}: {' '.join(loaded.sections[c.section].lstrip('# ').split())}"
         for c in unresolved
     )
+    args = {
+        "organisation": loaded.domain.organisation,
+        "recipient": loaded.domain.recipient,
+        "request_type": loaded.policy.title,
+        "open_items": items,
+    }
     try:
-        reply = await call_agent(LETTER_AGENT, {"procedure": loaded.policy.title, "open_items": items})
+        reply = await call_agent(LETTER_AGENT, args)
     except Exception:
         return None
     letter = reply.strip()

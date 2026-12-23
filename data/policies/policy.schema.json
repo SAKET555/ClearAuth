@@ -225,7 +225,10 @@
         "unit": {
           "anyOf": [
             {
-              "const": "weeks",
+              "enum": [
+                "weeks",
+                "days"
+              ],
               "type": "string"
             },
             {
@@ -371,11 +374,12 @@
     }
   },
   "additionalProperties": false,
-  "description": "All rules for one procedure.",
+  "description": "All rules for one kind of request.",
   "properties": {
-    "cpt": {
-      "pattern": "^\\d{5}$",
-      "title": "Cpt",
+    "id": {
+      "maxLength": 60,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Id",
       "type": "string"
     },
     "version": {
@@ -434,7 +438,7 @@
     }
   },
   "required": [
-    "cpt",
+    "id",
     "version",
     "title",
     "fields",

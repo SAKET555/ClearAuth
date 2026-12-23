@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { EXAMPLES } from '@/examples'
 
 export function NewCaseForm({ policies, onCreated }) {
-  const [cpt, setCpt] = useState('72148')
+  const [policyId, setPolicyId] = useState('72148')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -15,13 +15,15 @@ export function NewCaseForm({ policies, onCreated }) {
     setBusy(true)
     setError('')
     try {
-      onCreated((await createCase(cpt, note)).id)
+      onCreated((await createCase(policyId, note)).id)
     } catch (problem) {
       setError(problem.message)
       setBusy(false)
     }
   }
 
+  const domains = [...new Set(policies.map((policy) => policy.domain.name))]
+  const documentName = policies.find((policy) => policy.policy_id === policyId)?.domain.document ?? 'request'
   return (
     <Card>
       <CardHeader>
@@ -36,7 +38,7 @@ export function NewCaseForm({ policies, onCreated }) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setCpt(example.cpt)
+                setPolicyId(example.policy_id)
                 setNote(example.note)
               }}
             >
@@ -45,26 +47,32 @@ export function NewCaseForm({ policies, onCreated }) {
           ))}
         </div>
         <select
-          aria-label="Procedure"
+          aria-label="Policy"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          value={cpt}
-          onChange={(event) => setCpt(event.target.value)}
+          value={policyId}
+          onChange={(event) => setPolicyId(event.target.value)}
         >
-          {policies.map((policy) => (
-            <option key={policy.cpt} value={policy.cpt}>
-              {policy.cpt}: {policy.title}
-            </option>
+          {domains.map((domain) => (
+            <optgroup key={domain} label={domain}>
+              {policies
+                .filter((policy) => policy.domain.name === domain)
+                .map((policy) => (
+                  <option key={policy.policy_id} value={policy.policy_id}>
+                    {policy.policy_id}: {policy.title}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
         <Textarea
-          aria-label="Clinical note"
+          aria-label="Request text"
           className="min-h-32"
-          placeholder="Clinical note. Synthetic data only: never paste a real patient's note."
+          placeholder={`Paste the ${documentName}. Synthetic data only: never paste real personal information.`}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
         <Button disabled={busy || note.trim() === ''} onClick={submit}>
-          {busy ? 'Reading the note… this can take a minute' : 'Submit'}
+          {busy ? 'Reading the request… this can take a minute' : 'Submit'}
         </Button>
         {error && (
           <p role="alert" className="text-sm text-rose-700">

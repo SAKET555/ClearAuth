@@ -106,7 +106,7 @@ def _conflict_check(runs: Sequence[list[Pair]]) -> list[str]:
 
 def _stopped_by_conflict_check(pair: Pair) -> bool:
     case, record = pair
-    without = decide_without_conflict_check(POLICIES[case.cpt].policy, case.note, record.extracted)
+    without = decide_without_conflict_check(POLICIES[case.policy_id].policy, case.note, record.extracted)
     return without == "APPROVE" and record.a == "PEND"
 
 
