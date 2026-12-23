@@ -1,17 +1,19 @@
-"""Run one synthetic case through the real agent network and print what happened.
+"""Run one synthetic case through the real LLM agents and print what happened.
 
 Example: uv run --env-file .env python -m scripts.run_case case-021
 """
 
 import sys
 
-from backend.neuro_san_adapter import run_case
+from backend.app import POLICY_DIR
+from backend.processing import run_case
+from core.policies import load_policies
 from eval.cases import load_cases
 
 
 def main(case_id: str) -> None:
     case = {case.id: case for case in load_cases()}[case_id]
-    run = run_case(case.cpt, case.note)
+    run = run_case(case.cpt, case.note, load_policies(POLICY_DIR))
     result = run.result
     print(f"{case.note}\n\n--- Facts")
     for name, fact in result.facts.items():

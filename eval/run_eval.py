@@ -7,26 +7,24 @@ saved answers into tables without calling an LLM again.
 """
 
 import argparse
-import os
 import time
 from pathlib import Path
 
 from backend.app import POLICY_DIR
-from backend.neuro_san_adapter import run_case
+from backend.processing import run_case
 from core.policies import load_policies
 from eval.cases import Case, load_cases
 from eval.records import RESULTS_DIR, Record, load_records
 from eval.systems import AskLlm, decide_with_llm, decide_without_verification
+from llm.agents import chat_model, configured_model
 
 POLICIES = load_policies(POLICY_DIR)
-# Neuro SAN's name for a provider, and LangChain's name for the same one.
-_PROVIDERS = {"gemini": "google_genai", "ollama": "ollama"}
 
 
 def evaluate(case: Case, ask: AskLlm) -> Record:
     """Run the three systems on one case. B reuses A's LLM answers, so the LLM's luck is the same for both."""
     started = time.perf_counter()
-    run = run_case(case.cpt, case.note, time_limit_seconds=180)
+    run = run_case(case.cpt, case.note, POLICIES, time_limit_seconds=180)
     a_seconds = time.perf_counter() - started
     policy_text = (POLICY_DIR / f"{case.cpt}.md").read_text(encoding="utf-8")
     started = time.perf_counter()
@@ -49,15 +47,13 @@ def evaluate(case: Case, ask: AskLlm) -> Record:
 
 
 def make_asker(provider: str, model: str) -> AskLlm:
-    """System C talks to the same model directly, without Neuro SAN."""
-    from langchain.chat_models import init_chat_model
-
-    chat = init_chat_model(model, model_provider=_PROVIDERS[provider])
+    """System C talks to the same model, with one prompt and no agents."""
+    chat = chat_model(provider, model)
 
     def ask(prompt: str) -> tuple[str, int, int]:
         reply = chat.invoke(prompt)
         usage = reply.usage_metadata or {"input_tokens": 0, "output_tokens": 0}
-        return reply.text, usage["input_tokens"], usage["output_tokens"]
+        return str(reply.text), usage["input_tokens"], usage["output_tokens"]
 
     return ask
 
@@ -84,8 +80,7 @@ def main() -> None:
     parser.add_argument("--pause", type=float, default=0, help="seconds between cases, for rate limits")
     parser.add_argument("--name", help="folder for the answers, if not the model name")
     options = parser.parse_args()
-    provider = os.environ.get("CLEARAUTH_LLM_CLASS", "gemini")
-    model = os.environ.get("CLEARAUTH_LLM_MODEL", "gemini-3.5-flash-lite")
+    provider, model = configured_model()
     ask = make_asker(provider, model)
     for number in range(1, options.runs + 1):
         print(f"== {model}, run {number}", flush=True)

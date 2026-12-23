@@ -19,7 +19,7 @@ def describe_fields(policy: Policy) -> str:
 def parse_facts(policy: Policy, reply: str) -> dict[str, ExtractedFact]:
     """Validate the agent's JSON, or raise ValueError (Pydantic's ValidationError is one)."""
     facts = _FACTS.validate_json(_strip_code_fence(reply))
-    # Neuro SAN reports LLM failures as ordinary text, so a reply about none of our fields proves nothing.
+    # Valid JSON about something else proves nothing, so the reply must contain at least one of our fields.
     if not facts.keys() & policy.fields.keys():
         raise ValueError("the reply contains none of the requested fields")
     return facts

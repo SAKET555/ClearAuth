@@ -1,17 +1,16 @@
-"""A pretend LLM, so the real Neuro SAN network can run without a key or a network connection.
+"""A pretend LLM, so the whole system can run without a key or a network connection.
 
-Switch it on with CLEARAUTH_LLM_CLASS=llm.mock_chat_model.MockChatModel. It finds facts with a few simple
-patterns, which is enough for tests and demos. It says nothing about the quality of a real LLM.
+Switch it on with CLEARAUTH_LLM=mock. It finds facts with a few simple patterns, which is enough for tests
+and demos. It says nothing about the quality of a real LLM.
 """
 
 import json
 import re
-from collections.abc import Sequence
 from typing import Any
 
 from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 # For each field: patterns to look for, and the value each one proves. None means "use the captured text".
@@ -48,17 +47,11 @@ ClearAuth Demo Health Plan"""
 
 
 class MockChatModel(BaseChatModel):
-    """Plays all three agents. It recognises each one by its instructions."""
-
-    # Neuro SAN passes the configured name. It has no effect here.
-    model_name: str = "mock"
+    """Plays both agents. It recognises each one by its instructions."""
 
     @property
     def _llm_type(self) -> str:
         return "mock"
-
-    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> "MockChatModel":
-        return self
 
     def _generate(
         self,
@@ -74,18 +67,20 @@ class MockChatModel(BaseChatModel):
         if "You are the intake agent" in instructions:
             return AIMessage(content=extract(request))
         if "You are the letter agent" in instructions:
-            return AIMessage(content=_LETTER.format(items=request.split("open_items is", 1)[-1].strip(" '.")))
-        if isinstance(messages[-1], ToolMessage):
-            return AIMessage(content="The case has been processed.")
-        call = {"name": "process_case", "args": {"request": "process"}, "id": "call-1"}
-        return AIMessage(content="", tool_calls=[call])
+            return AIMessage(content=_LETTER.format(items=_tagged(request, "open_items")))
+        return AIMessage(content="I can only play the intake agent and the letter agent.")
 
 
 def extract(request: str) -> str:
     """Build the intake agent's JSON reply."""
     # The field list also mentions these words, so search only the note.
-    note = request.split("The clinical_note is", 1)[-1]
+    note = _tagged(request, "clinical_note")
     return json.dumps({field: _find(note, patterns) for field, patterns in _PATTERNS.items()})
+
+
+def _tagged(request: str, name: str) -> str:
+    """The text between <name> and </name>, as written by `llm.agents.format_request`."""
+    return request.split(f"<{name}>", 1)[-1].split(f"</{name}>", 1)[0].strip()
 
 
 def _find(note: str, patterns: list[tuple[str, bool | None]]) -> dict[str, Any]:

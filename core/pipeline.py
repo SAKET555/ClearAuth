@@ -1,7 +1,7 @@
 """Run one case through every step, in a fixed order that no LLM can change.
 
-The LLMs are reached through `AgentCaller`. In production that is Neuro SAN; in tests it is a small fake,
-so the whole safety path can be tested without a key.
+The LLMs are reached through `AgentCaller`. In production that is `llm/agents.py`; in tests it is a small
+fake, so the whole safety path can be tested without a key.
 """
 
 from collections.abc import Mapping
@@ -138,11 +138,16 @@ async def _run(
 
 
 async def _extract(policy: Policy, note: str, call_agent: AgentCaller) -> dict[str, ExtractedFact] | None:
-    """Ask the intake agent, with one retry. None means both replies were unusable."""
+    """Ask the intake agent, with one retry. None means both attempts failed."""
     args = {"fields": describe_fields(policy), "clinical_note": note}
     for _ in range(2):
         try:
-            return parse_facts(policy, await call_agent(INTAKE_AGENT, args))
+            reply = await call_agent(INTAKE_AGENT, args)
+        except Exception:
+            # The provider failed or timed out. The same question may work a second time.
+            continue
+        try:
+            return parse_facts(policy, reply)
         except ValueError:
             args = args | {"correction": _CORRECTION}
     return None
@@ -166,7 +171,7 @@ async def _write_letter(
     except Exception:
         return None
     letter = reply.strip()
-    # Neuro SAN returns failures as text, so check that this looks like a letter.
+    # A model can answer with an apology or an error message instead, so check that this looks like a letter.
     return letter if letter.startswith("Dear") and len(letter) <= MAX_LETTER_LENGTH else None
 
 

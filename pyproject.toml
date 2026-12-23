@@ -5,8 +5,8 @@ description = "Governed prior-authorization assistant. Synthetic data only."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "langchain-core>=1.9.3",
     "langchain-google-genai>=4.6.0",
-    "neuro-san==0.7.27",
     "pydantic>=2.9,<3",
     "sqlalchemy>=2.1",
     "uvicorn>=0.30",
@@ -22,9 +22,6 @@ dev = [
 llm = [
     "langchain>=1.5.3",
     "langchain-ollama>=1.2.0",
-]
-studio = [
-    "neuro-san-studio==0.4.6",
 ]
 
 [tool.uv]
@@ -52,10 +49,5 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["backend", "coded_tools", "core", "eval", "llm", "scripts", "tests"]
+files = ["backend", "core", "eval", "llm", "scripts", "tests"]
 plugins = ["pydantic.mypy"]
-
-[[tool.mypy.overrides]]
-# These packages do not publish type information.
-module = ["neuro_san.*", "leaf_common.*"]
-ignore_missing_imports = true

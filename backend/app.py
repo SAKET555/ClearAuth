@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from backend.api import Process, router
+from backend.processing import run_case
 from backend.store import Store
 from core.pipeline import PipelineResult
 from core.policies import load_policies
@@ -21,25 +22,23 @@ POLICY_DIR = ROOT / "data" / "policies"
 DASHBOARD = ROOT / "frontend" / "dist"
 
 
-def run_agents(cpt: str, note: str) -> PipelineResult:
-    """Process a case with Neuro SAN. Imported on first use, because loading it takes seconds."""
-    from backend.neuro_san_adapter import run_case
-
-    return run_case(cpt, note).result
-
-
 def create_app(
-    policy_dir: Path = POLICY_DIR, database_url: str | None = None, process: Process = run_agents
+    policy_dir: Path = POLICY_DIR, database_url: str | None = None, process: Process | None = None
 ) -> FastAPI:
     """Build the app. Tests pass their own policies, database and processing function."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # An exception here stops the server before it accepts a single request (fail-closed).
-        app.state.policies = load_policies(policy_dir)
+        policies = load_policies(policy_dir)
+
+        def run_with_llm(cpt: str, note: str) -> PipelineResult:
+            return run_case(cpt, note, policies).result
+
+        app.state.policies = policies
         app.state.store = Store(database_url or os.environ.get("DATABASE_URL", "sqlite:///clearauth.db"))
         app.state.store.prepare()
-        app.state.process = process
+        app.state.process = process or run_with_llm
         yield
 
     app = FastAPI(title="ClearAuth", description="Synthetic data only.", lifespan=lifespan)

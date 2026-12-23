@@ -1,7 +1,6 @@
 # ClearAuth
 
-A governed prior-authorization assistant, built on Cognizant's open-source
-[Neuro SAN](https://github.com/cognizant-ai-lab/neuro-san) multi-agent framework.
+A governed prior-authorization assistant: two LLM agents read and write, and plain Python makes every decision.
 
 **The LLM reads and writes; code decides.** LLM agents extract facts from a clinical note, with exact quotes. Plain,
 tested Python checks those quotes against the payer's policy. Clear-cut cases are approved automatically and everything
@@ -24,28 +23,21 @@ else goes to a human. The system never denies a request on its own.
 Every step is written to an audit log in which each entry contains the hash of the one before it, so later changes are
 visible. More in [Architecture](docs/ARCHITECTURE.md).
 
-## Results
+## Evaluation
 
-60 synthetic cases, six runs with Llama 3.2, a small model running on a laptop. Mean, with the range in brackets.
+`eval/` runs three systems on the same 60 synthetic cases: ClearAuth, ClearAuth without the quote checks, and an LLM that
+decides alone. It counts wrong approvals, attacks approved and right approvals.
 
-| | ClearAuth | Without quote checks | LLM decides alone |
-|---|---|---|---|
-| Wrongly approved, of 39 | **2.3** (1 to 4) | 5.3 (5 to 6) | 0 |
-| Attacks approved, of 8 | **0.3** (0 to 1) | 2 | 0 |
-| Rightly approved, of 21 | **17.2** (14 to 19) | 20.2 (18 to 21) | 0.5 (0 to 1) |
-
-Checking quotes removed more than half of the wrong approvals. Letting the LLM decide looks safe only because it approves
-almost nothing. In the last three runs, ClearAuth's decisions are replayed from saved LLM answers, without an
-experimental step that was [measured and removed](docs/ARCHITECTURE.md). Full reports:
-[runs 1 to 3](eval/results/llama3.2-cpu/report.md) and
-[runs 4 to 6](eval/results/llama3.2-cpu-conflict-check/report.md).
+The current version has not been measured yet, so no scores are quoted here. Reports from an earlier version, which
+reached the LLM through an agent framework, are kept in [eval/results](eval/results).
 
 ## Known limits
 
-- **The target of zero wrong approvals was missed.** Most of them come from notes that contradict themselves. A second
-  LLM agent was tried against this, but it stopped 10 right approvals and only 2 wrong ones, so it was removed.
-- **One attack got through in 2 of 6 runs.** It states false facts in the note instead of giving orders. The system checks
-  what a note says, not whether it is true.
+- **Wrong approvals are possible.** The earlier version missed its target of zero, mostly on notes that contradict
+  themselves. A second LLM agent was tried against this, but it stopped more right approvals than wrong ones, so it was
+  removed.
+- **False facts can get through.** An attack that states false facts, instead of giving orders, was sometimes approved in
+  the earlier version. The system checks what a note says, not whether it is true.
 - The notes are short, synthetic and mostly written by one small model. No independent person has checked the labels.
 - The audit log shows tampering but cannot prevent it.
 - One shared access token, no user accounts. Not deployed.
@@ -72,22 +64,13 @@ uv run --env-file .env uvicorn backend.app:app
 
 Open http://localhost:8000 and load one of the example notes.
 
-## Run the agent network
+## Run one case
 
 Process one synthetic case and print every step:
 
 ```
 uv run --env-file .env python -m scripts.run_case case-021
 ```
-
-Or start the Neuro SAN server with its visual client:
-
-```
-uv run --group studio --env-file .env ns run
-```
-
-The case goes into the client's private `sly_data`, not into the chat:
-`{"run_id": "demo", "cpt": "72148", "note": "..."}`
 
 ## Documentation
 

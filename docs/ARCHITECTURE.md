@@ -10,7 +10,7 @@ Contents:
 [2. Data flow](#2-data-flow) ·
 [3. Components](#3-components-and-responsibilities) ·
 [4. Data models](#4-data-models) ·
-[5. Neuro SAN facts](#5-what-we-verified-about-neuro-san) ·
+[5. LLM calls](#5-how-the-llm-is-called) ·
 [6. Decisions](#6-key-decisions-and-rejected-alternatives) ·
 [7. Failure handling](#7-fail-closed-table) ·
 [8. Threats](#8-threat-model) ·
@@ -43,24 +43,20 @@ The machine has two possible outcomes: `APPROVE` or `PEND` (send to a human). It
 flowchart TD
     Doctor["Submitter<br/>CPT code + clinical note"] --> API["FastAPI backend"]
     API -->|"CASE_RECEIVED"| DB[("Database<br/>cases + ledger")]
-    API -->|"message: 'Process the case'<br/>sly_data: note, CPT, run_id"| FM
+    API -->|"run_case(cpt, note)<br/>90 s budget"| PIPE
 
-    subgraph NS["Neuro SAN network (in-process)"]
-        FM["front_man (LLM)<br/>never sees the note"] -->|"calls one tool"| PT["process_case (coded tool)<br/>thin adapter"]
-        PT --> PIPE
-        subgraph PIPE["core/pipeline.py: fixed order, plain Python"]
-            P1["1. Policy lookup"] --> P2["2. Injection scan"]
-            P2 --> P3["3. Request facts"]
-            P3 --> P4["4. Verify evidence"]
-            P4 --> P5["5. Check criteria"]
-            P5 --> P6{"6. Decision gate"}
-            P6 -->|"PEND with missing info"| P7["7. Request letter"]
-        end
-        P3 <-->|"use_tool()"| IA["intake_agent (LLM)"]
-        P7 <-->|"use_tool()"| LA["letter_agent (LLM)<br/>never sees the note"]
+    subgraph PIPE["core/pipeline.py: fixed order, plain Python"]
+        P1["1. Policy lookup"] --> P2["2. Injection scan"]
+        P2 --> P3["3. Request facts"]
+        P3 --> P4["4. Verify evidence"]
+        P4 --> P5["5. Check criteria"]
+        P5 --> P6{"6. Decision gate"}
+        P6 -->|"PEND with missing info"| P7["7. Request letter"]
     end
+    P3 <-->|"llm/agents.py"| IA["intake_agent (LLM)"]
+    P7 <-->|"llm/agents.py"| LA["letter_agent (LLM)<br/>never sees the note"]
 
-    PIPE -->|"sly_data: result + audit events"| API
+    PIPE -->|"result + audit events"| API
     API -->|"one transaction:<br/>status + ledger entries"| DB
     DB --> UI["React reviewer dashboard"]
     UI -->|"human approve / deny"| API
@@ -69,11 +65,10 @@ flowchart TD
 How to read it:
 
 1. The backend stores the case and logs `CASE_RECEIVED` **before** any LLM runs, so a crash can never make a case vanish.
-2. The note goes into `sly_data`, Neuro SAN's private channel. The front-man only sees "Process the case."
-3. The front-man calls one tool. From then on, **Python controls the order of every step**.
-4. Python calls the two LLM agents when it needs language work, and treats their replies as untrusted text.
-5. The result returns through `sly_data`, never through a chat reply.
-6. The backend saves the status and the audit entries in **one database transaction**: no decision without its audit trail.
+2. The backend calls the pipeline directly. **Python controls the order of every step**; no LLM decides what runs next.
+3. Python calls the two LLM agents when it needs language work, and treats their replies as untrusted text.
+4. The result is a typed Python object, returned by a function call. There is no chat reply to misread.
+5. The backend saves the status and the audit entries in **one database transaction**: no decision without its audit trail.
 
 ## 3. Components and responsibilities
 
@@ -88,18 +83,20 @@ How to read it:
 | `criteria.py` | Return `met / not_met / missing` for each criterion | Decide the case |
 | `gate.py` | Turn criteria + scan + errors into `APPROVE` or `PEND` | Deny |
 | `ledger.py` | Canonical JSON, SHA-256 chaining, `verify_chain()` | Store anything |
-| `pipeline.py` | Run the steps in fixed order; catch all failures | Know what Neuro SAN is |
+| `pipeline.py` | Run the steps in fixed order; catch all failures | Know which LLM provider is used |
 
 `pipeline.py` receives an `AgentCaller`, a single function: `(agent_name, args) -> str`.
-In production this is Neuro SAN. In tests it is a fake. That is why the whole safety path can be tested with no API key.
+In production this is `llm/agents.py`. In tests it is a fake. That is why the whole safety path can be tested with no
+API key.
 
 ### The rest
 
 | Part | Job |
 |---|---|
-| `registries/clearauth.hocon` | Declares the front-man, the two LLM agents and the coded tool |
-| `coded_tools/clearauth/process_case.py` | Thin adapter: reads `sly_data`, runs the pipeline, writes the result back |
-| `backend/` | API, database, ledger storage, human review, Neuro SAN session adapter |
+| `llm/agents.py` | Calls a chat model (Gemini, Ollama or the pretend one) with an agent's prompt; time limit per call |
+| `llm/prompts/` | The two agents' instructions, as plain text files |
+| `backend/processing.py` | Runs one case: pipeline + agents within a 90-second budget; never raises |
+| `backend/` | API, database, ledger storage, human review |
 | `frontend/` | Queue, case and audit pages |
 | `scripts/make_cases.py` | Synthetic cases with an answer key |
 | `eval/` | Ablation study |
@@ -184,53 +181,57 @@ Canonical JSON means sorted keys, fixed separators, UTF-8 and no NaN, so the sam
 `DECISION` payload also records the policy version, the policy file hash and the model name. That lets us answer, "Which
 rules were in force when this was approved?"
 
-## 5. What we verified about Neuro SAN
+## 5. How the LLM is called
 
-Read from the installed source of `neuro-san 0.7.27` (the version pinned by `neuro-san-studio 0.4.5`). Rows marked
-**ran** were also confirmed with a throwaway script using a fake LLM.
+`llm/agents.py` is the only code that talks to an LLM. For each call it sends two messages: the agent's instructions
+(from `llm/prompts/<agent>.md`) and the request, with every argument in its own tags:
 
-| Finding | Evidence | Effect on our design |
-|---|---|---|
-| The front-man cannot be a coded tool | `agent_network.py`, `find_front_man()` | Front-man must be an LLM, so we give it no information and no power |
-| A coded tool can call LLM agents with `args["activation_capsule"].use_tool(name, args, sly_data)` | `activation_capsule.py`, **ran** | Python can control the order of steps |
-| `sly_data` is hidden from the client unless listed in `allow.to_upstream.sly_data` | `sly_data_redactor.py`, **ran** | We expose one key: the result |
-| Exceptions in tools and LLMs become ordinary `"Error: ..."` **text**; they are not raised | `attempt_invoke()`, **ran** | We can never treat "got a reply" as "it worked" |
-| Agent timeouts also return text | `max_execution_seconds`, **ran** | Same |
-| If the front-man skips the tool, its reply can say "APPROVED!" | **ran** | Reply text is ignored; no valid result means `PEND` |
-| A value already in the request's `sly_data` is returned unchanged if the tool is skipped | **ran** | The result must carry this run's `run_id` |
-| The front-man can call the tool twice in one turn | **ran** | The tool claims the run first and ignores repeats |
-| `{` and `}` in string arguments become `{{` and `}}` | `argument_assigner.py`, **ran** | A quote containing braces fails verification and goes to `PEND` (safe) |
-| A tool must declare at least one parameter | **ran** | `process_case` takes a dummy `request` parameter |
-| `neuro-san-studio` installs its own top-level `coded_tools` package, which hides ours | **ran** | `coded_tools/__init__.py` is required |
-| Each direct session reloads the model catalogue: about 2.5 s on this laptop; 8 in parallel took up to 19.6 s | **ran** | Load once and share it (decision D9) |
-| `Timeout(name, seconds)` never fires. Only `set_limit_in_seconds()` starts the clock | `timeout.py`, **ran** | The adapter calls it, and a test checks that a stuck run ends |
-| Environment variables in HOCON always arrive as text | **ran** | Timeouts in the network file are fixed numbers |
-| A custom LangChain chat model can be set with `llm_config.class` | HOCON reference, **ran** | This is how mock-LLM mode plugs in |
+```text
+<fields>
+- symptom_duration_weeks (number): How long ...
+</fields>
 
+<clinical_note>
+52-year-old with left leg pain for 8 weeks ...
+</clinical_note>
+```
 
-Not yet verified, to be checked in the milestone that needs it: entering `sly_data` in the nsflow UI (M5), a real Gemini
-call and its extraction quality (M4), Ollama tool-calling with the local models (M4).
+| Rule | Why |
+|---|---|
+| Each call has its own 60-second limit, and the whole case 90 seconds | A stuck provider must cost one case, not the server |
+| A provider error or timeout is retried once with the same question | Short network problems are common; a second failure means `PEND` |
+| Invalid JSON is retried once with a correction | Models sometimes add text around the JSON |
+| The provider is chosen by `CLEARAUTH_LLM` (`gemini`, `ollama`, `mock`) | The evaluation can compare models with no code change |
+| A new chat model is built for each case | Provider clients can be tied to the event loop that first used them |
+| Token counts come from the provider's usage report | Recorded by the evaluation to estimate cost |
 
 ## 6. Key decisions and rejected alternatives
 
-### D1. One coded tool runs the whole pipeline
+### D1. Python calls the agents directly, in a fixed order
 
-The front-man has exactly one tool, `process_case`. Inside it, Python runs every step.
+`backend/processing.py` calls `run_pipeline`, which calls the intake agent and the letter agent when it needs them. No
+LLM chooses which step runs next.
 
 | Rejected | Why |
 |---|---|
-| One tool per step, with the front-man calling them in order | An LLM would control the safety path. It could skip the scanner or reorder steps |
-| Remove the front-man's LLM with middleware that fakes its replies | Fully deterministic and saves two small LLM calls, but works against the framework. Worth revisiting if the evaluation shows the front-man skipping its tool |
-| No agent framework, just Python calling an LLM | Simplest, but loses swappable models, per-agent limits, tracing and the visual debugger |
+| An agent framework with a coordinating LLM that calls a "process case" tool | Used in an earlier version and removed (D2) |
+| One tool per step, with an LLM calling them in order | An LLM would control the safety path. It could skip the scanner or reorder steps |
 
-**Trade-off:** the front-man is a real LLM, so it may occasionally fail to call the tool. That costs automation, never
-safety: no result means `PEND`. The evaluation will count how often it happens.
+### D2. Removed: the agent framework
 
-### D2. The decision travels in `sly_data`, and is checked on arrival
+An earlier version ran the same pipeline inside a multi-agent framework. Such frameworks require a coordinating LLM, which
+then calls the pipeline as a tool. Testing it showed what that costs:
 
-The backend accepts a result only if it parses as a `PipelineResult` **and** has the matching `run_id`. Otherwise: `PEND`.
+- The coordinator could skip its tool and reply "APPROVED!" itself, or call the tool twice. Both had to be guarded
+  against, and the result had to be smuggled back through a private side channel with a run ID check.
+- Errors and timeouts arrived as ordinary text instead of exceptions, so "got a reply" never meant "it worked".
+- Starting a session took about 2.5 seconds on a laptop, and the code imported the framework's internal modules.
 
-*Rejected:* parsing the chat reply. In our test, a front-man that skipped its tool replied "APPROVED! no tool needed".
+The framework added a failure mode and gave nothing the safety design needed. Without it, the pipeline's result is a
+typed Python object returned by a function call, and a failure is an exception.
+
+**What was given up:** the framework's visual debugger and per-agent tracing. The audit ledger records every step, which
+covers what a reviewer needs; a developer debugging prompts has to read logs instead.
 
 ### D3. Exact policy lookup by CPT code, not vector search
 
@@ -284,21 +285,18 @@ rejected, because an empty string is technically "found" in every note.
 
 The pipeline collects events in order; the backend chains and saves them together with the decision.
 
-*Rejected:* writing to the database from inside the coded tool. It would tie the agent network to the database and allow a
-decision to be saved without its audit entries.
+*Rejected:* writing to the database from inside the pipeline. It would tie the decision logic to the database and allow
+a decision to be saved without its audit entries.
 
 Two cases finishing together could both try to add entry number 50. `seq` is the primary key, so one fails and retries
 (**optimistic concurrency**). The same idea stops two reviewers deciding one case: the second gets HTTP 409.
 
 Payloads are stored as canonical **text**, because Postgres `JSONB` reorders keys and would break the hashes.
 
-### D9. In-process Neuro SAN, with shared factories
+### D9. One process, no second server
 
-One container and no second server. Cognizant's own server loads the model catalogue once and shares it between requests
-(`async_agent_service.py`); our adapter copies that pattern.
-
-**Trade-off:** this imports from `neuro_san.internals`, which may change between releases. So the version is pinned and
-the code lives in a single file, `backend/neuro_san_adapter.py`.
+The API, the pipeline and the LLM calls run in one process, in one container. A case is processed in a worker thread
+with its own event loop, so a slow LLM does not block other requests.
 
 ### D10. `POST /api/cases` waits for the result, within a time budget
 
@@ -315,12 +313,12 @@ new one must not touch cases another is still processing.
 ### D11. Mock-LLM mode at two levels
 
 - **Fake `AgentCaller`:** instant tests of the pipeline and the API.
-- **Fake LangChain chat model:** the real Neuro SAN network runs end to end with no key.
+- **Pretend chat model** (`CLEARAUTH_LLM=mock`): the real agent runner, prompts and time limits run end to end with no
+  key. The tests also use pretend models that fail, hang or claim an approval.
 
 ### D12. Leaner production image, same versions
 
-The production image installs `neuro-san` and the Gemini client only. `neuro-san-studio` (the `ns` command and nsflow) is
-a development dependency.
+The production image installs the Gemini client only. Ollama and the case-writing tools are an optional dependency group.
 
 Resolved separately, two environments can quietly get different versions of the same package. So both come from **one
 `uv.lock` file**, and what we test is what we deploy.
@@ -351,14 +349,13 @@ offline exactly when someone needs it. So Cloud Run checks `GET /api/health`, wh
 | Unknown CPT code | Lookup returns nothing | `PEND`, no LLM call |
 | Invalid policy file | Startup validation | App refuses to start |
 | Unknown criterion type | Schema at startup, and again in the engine | Refuses to start / `PEND` |
-| LLM returns invalid JSON or `"Error: ..."` text | Pydantic validation | One retry, then `PEND` |
-| LLM timeout (60 s) | Returned as text, so validation fails | One retry, then `PEND` |
-| Whole run exceeds 90 s | Time budget in the adapter | `PEND` |
-| Gemini refuses the key or hits a rate limit | Returned as text, so validation fails | One retry, then `PEND` |
+| LLM returns invalid JSON or other text | Pydantic validation | One retry with a correction, then `PEND` |
+| LLM timeout (60 s) | `TimeoutError` from `asyncio.wait_for` | One retry, then `PEND` |
+| Whole run exceeds 90 s | Time budget in `backend/processing.py` | `PEND` |
+| Gemini refuses the key or hits a rate limit | The provider raises an exception | One retry, then `PEND` |
+| Unknown LLM provider configured | `chat_model()` raises | `PEND`, no LLM call |
 | LLM invents a quote | Verifier | Fact is treated as missing, so `PEND` |
 | Any unexpected exception | `try/except` around the whole pipeline | `PEND` |
-| Front-man skips or repeats the tool | No result / run already claimed | `PEND` / repeat ignored |
-| Result is stale or forged | `run_id` mismatch | `PEND` |
 | Audit write fails | Transaction rolls back | No decision is published |
 | Letter agent fails | Caught separately | Decision unchanged, no letter |
 
@@ -393,7 +390,8 @@ there is at least one criterion, every criterion is `met`, the scan is clean, an
 - **The notes were written by one small local model** (Llama 3.2) from fixed facts, then checked by code and a read-through.
   No independent person has checked the labels yet.
   8 of the 60 use plain sentences instead. Real clinical notes are longer and messier.
-- Token counts come from Neuro SAN's own reports, which it describes as approximate. They are labelled as estimates.
+- In the published runs, token counts came from the earlier agent framework's reports, which it described as
+  approximate. They are labelled as estimates. The current code takes them from the provider's usage report.
 
 Two limits to state openly:
 
@@ -404,29 +402,21 @@ Two limits to state openly:
 
 ## 10. Repository layout
 
-The layout, with the reason for three less obvious folders:
-
 ```text
 clearauth/
-  core/                    pure logic, including pipeline.py   <- added: testable without Neuro SAN
-  coded_tools/             needs __init__.py (see section 5)
-    clearauth/process_case.py
-  registries/              clearauth.hocon, manifest.hocon
-  llm/                     mock chat model                     <- added: shared by tests and local runs
-  backend/                 neuro_san_adapter.py is the only file touching Neuro SAN internals
+  core/                    pure logic, including pipeline.py: no LLM, network or database imports
+  llm/                     agents.py (the only code that calls an LLM), prompts/, the pretend chat model
+  backend/                 API, database, processing.py (one case within its time budget)
   frontend/
   data/policies/  data/cases/
   scripts/  eval/  tests/  docs/
-  config/                  llm_config.hocon                    <- added: follows `ns init`
 ```
-
-These files are written by hand instead of keeping `ns init` output, which imported 31 files of example agents.
 
 ## 11. Deployment
 
 ```mermaid
 flowchart LR
-    Browser -->|HTTPS| App["Cloud Run service<br/>FastAPI + React files + Neuro SAN"]
+    Browser -->|HTTPS| App["Cloud Run service<br/>FastAPI + React files"]
     AR["Artifact Registry<br/>container image"] -.-> App
     SM["Secret Manager<br/>API key, DATABASE_URL, access token"] -.-> App
     App --> GM["Gemini API"]
@@ -444,8 +434,8 @@ is mostly idle costs almost nothing.
 | A virtual machine | The server must be patched and secured by hand |
 | Kubernetes | Far more machinery than one container needs |
 
-**Trade-off:** after a quiet period, the first visitor waits while the container starts. Loading Neuro SAN alone took over
-5 seconds on a laptop. The real figure on Cloud Run has not been measured.
+**Trade-off:** after a quiet period, the first visitor waits while the container starts. The real figure on Cloud Run
+has not been measured.
 
 **Database.** Cloud Run's disk is temporary, so SQLite would lose its data. Production uses Postgres through
 `DATABASE_URL`. Google's Cloud SQL is billed while it runs, so a free-tier Postgres provider may be cheaper.

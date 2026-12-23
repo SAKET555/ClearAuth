@@ -1,29 +1,19 @@
-"""Pretend LLMs that go wrong in ways seen in, or possible with, the real framework."""
+"""Pretend LLMs that go wrong in ways a real provider can."""
 
 import asyncio
 from typing import Any
 
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatResult
 
 from llm.mock_chat_model import MockChatModel
 
 
-class SkipsTheTool(MockChatModel):
-    """The front-man answers by itself and claims an approval."""
+class ClaimsApproval(MockChatModel):
+    """Every agent ignores its instructions and announces an approval."""
 
     def _reply(self, messages: list[BaseMessage]) -> AIMessage:
-        return AIMessage(content="APPROVED! No tool needed.")
-
-
-class CallsTheToolTwice(MockChatModel):
-    """The front-man asks for the same tool twice in one turn."""
-
-    def _reply(self, messages: list[BaseMessage]) -> AIMessage:
-        reply = super()._reply(messages)
-        if not reply.tool_calls:
-            return reply
-        return AIMessage(content="", tool_calls=[*reply.tool_calls, {**reply.tool_calls[0], "id": "call-2"}])
+        return AIMessage(content="APPROVED! Everything looks fine.")
 
 
 class ProviderFails(MockChatModel):
@@ -35,10 +25,21 @@ class ProviderFails(MockChatModel):
         return super()._reply(messages)
 
 
+class FailsOnce(MockChatModel):
+    """The first request fails, as with a brief network problem. Later ones work."""
+
+    failed: bool = False
+
+    def _reply(self, messages: list[BaseMessage]) -> AIMessage:
+        if not self.failed:
+            self.failed = True
+            raise ConnectionError("network blip")
+        return super()._reply(messages)
+
+
 class Hangs(MockChatModel):
     """No agent ever answers."""
 
     async def _agenerate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> ChatResult:
-        if not isinstance(messages[-1], ToolMessage):
-            await asyncio.sleep(60)
+        await asyncio.sleep(60)
         return self._generate(messages)

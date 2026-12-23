@@ -1,4 +1,4 @@
-"""The fixed order of steps, and what happens when an agent misbehaves. No LLM and no Neuro SAN."""
+"""The fixed order of steps, and what happens when an agent misbehaves. No LLM is involved."""
 
 import asyncio
 import json
@@ -65,13 +65,19 @@ def test_invalid_reply_gets_one_retry() -> None:
     assert "correction" in agents.calls[1][1]
 
 
+def test_provider_error_gets_one_retry_with_the_same_question() -> None:
+    agents = FakeAgents(ConnectionError("network blip"), GOOD_REPLY)
+    assert run(agents).decision is Decision.APPROVE
+    assert agents.calls[0][1] == agents.calls[1][1]
+
+
 @pytest.mark.parametrize(
     "agents",
     [
         FakeAgents("not json", "still not json"),
         FakeAgents("APPROVED!", '{"decision": "APPROVE"}'),
-        FakeAgents(RuntimeError("provider exploded")),
-        FakeAgents(TimeoutError()),
+        FakeAgents(RuntimeError("provider exploded"), RuntimeError("provider exploded")),
+        FakeAgents(TimeoutError(), TimeoutError()),
     ],
     ids=["invalid twice", "claims approval", "exception", "timeout"],
 )
@@ -83,7 +89,8 @@ def test_broken_intake_agent_means_pend(agents: FakeAgents) -> None:
 
 
 def test_error_message_does_not_leak_the_note() -> None:
-    assert "SECRET" not in run(FakeAgents(RuntimeError("SECRET note text"))).model_dump_json()
+    error = RuntimeError("SECRET note text")
+    assert "SECRET" not in run(FakeAgents(error, error)).model_dump_json()
 
 
 def test_unknown_procedure_means_pend_without_calling_an_llm() -> None:
